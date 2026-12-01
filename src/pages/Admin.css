@@ -3305,6 +3305,183 @@
   margin-top: 1rem;
 }
 
+/* Full phone / email / emergency number: tap to call or write. */
+.admin-runners-link {
+  color: var(--color-primary);
+  text-decoration: none;
+}
+
+.admin-runners-link:hover,
+.admin-runners-link:focus-visible {
+  text-decoration: underline;
+}
+
+/* "Registered: 10K · bib 10005" on a cancelled or pending attempt by a runner
+   who paid in another entry. */
+.admin-runners-paid-note {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(var(--color-primary-rgb), 0.1);
+  color: var(--color-primary);
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.admin-runners-legend .admin-runners-paid-note {
+  margin-left: 0;
+}
+
+.admin-runners-legend p.admin-runners-legend-note {
+  font-weight: 500;
+  color: var(--color-text-soft);
+}
+
+.admin-runners-paid-row {
+  margin: -0.25rem 0 0.75rem;
+}
+
+.admin-runners-paid-row .admin-runners-paid-note {
+  margin-left: 0;
+  white-space: normal;
+}
+
+/* ========================================
+   Team (Admin -> Team: view-only logins and what each sees)
+   ======================================== */
+.admin-team-intro {
+  display: block;
+  margin: 0 0 1.25rem;
+  max-width: 70ch;
+}
+
+.admin-team-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.admin-team-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding: 1.25rem;
+  border-radius: 16px;
+}
+
+.admin-team-card.is-off .admin-team-switches {
+  opacity: 0.6;
+}
+
+.admin-team-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  padding-bottom: 0.85rem;
+  border-bottom: 1px solid rgba(var(--color-fg-rgb), 0.06);
+}
+
+.admin-team-who h4 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.admin-team-login {
+  margin: 2px 0 0;
+  font-size: 0.85rem;
+  color: var(--color-text-soft);
+  overflow-wrap: anywhere;
+}
+
+.admin-team-meta {
+  margin: 2px 0 0;
+  font-size: 0.78rem;
+  color: var(--color-text-muted);
+}
+
+.admin-team-subtitle {
+  margin: 0.25rem 0 0;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--color-text-muted);
+}
+
+.admin-team-count {
+  margin-left: 4px;
+  color: var(--color-primary);
+}
+
+.admin-team-switches {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Switch on the left, name and what it means stacked on the right. */
+.admin-team-switch {
+  align-items: flex-start;
+}
+
+.admin-team-switch .admin-toggle-switch {
+  margin-top: 1px;
+}
+
+.admin-team-switch-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.admin-team-switch-name {
+  font-weight: 600;
+}
+
+.admin-team-switch .admin-field-hint {
+  font-weight: 400;
+}
+
+.admin-team-caution {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--color-accent);
+}
+
+.admin-toggle-checkbox:disabled + .admin-toggle-switch {
+  opacity: 0.5;
+}
+
+.admin-team-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid rgba(var(--color-fg-rgb), 0.06);
+  font-size: 0.8rem;
+}
+
+.admin-team-foot .admin-team-meta {
+  margin: 0;
+}
+
+.admin-team-saved {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
 @media (max-width: 560px) {
   /* Same as the Stats toolbar: two buttons fit with their words. */
   .admin-runners-panel .admin-action-label {
@@ -3323,7 +3500,7 @@
 }
 
 /* The viewer's bar has two tabs, so on a phone they keep their words instead
-   of collapsing to icons like the admin's eleven. */
+   of collapsing to icons like the admin's fourteen. */
 @media (max-width: 560px) {
   .admin-tabs-labelled .admin-tab {
     flex: 1 1 0;

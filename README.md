@@ -109,6 +109,7 @@ Apply them **in order** in the Supabase SQL editor, or with
 | `0028_registration_log.sql` | Already live (6 Nov). **Admin → Activity**: `registration_log`, written by the forms through `log_registration_event()` (public, rate-limited, never raises) and read through `admin_registration_log()` (admins only). Every submit OK/failed with the raw database error, payment outcomes, cancellations. Rollback: `supabase/rollbacks/0028_registration_log.down.sql` |
 | `0029_registration_log_match_by_phone.sql` | Already live (6 Nov). Activity: a person who failed and then got in under another email is matched by phone (last 10 digits) and shown as "Got in as …" instead of needing follow-up. Replaces `admin_registration_log()` only |
 | `0030_one_email_many_runners.sql` | One email can cover several runners (a parent entering their children). A runner is now the email **together with the name** (`runner_name_key()`): the live unique index, `create_registration()`, `create_group_registration()` and the new details-step check `is_runner_registered()` all compare email + name. Activity's "has an entry" / "needs follow-up" match the name too. Rollback: `supabase/rollbacks/0030_one_email_many_runners.down.sql` (refuses while two live entries share an email) |
+| `0031_viewer_field_access.sql` | **Admin → Team**: what each view-only login sees in the Runners tab, set per person with six switches (phone, email, emergency contact, blood group & medical, age & gender, address & club). All off by default; enforced in the database by `list_runners()`, so a switched-off detail never reaches the browser. Also marks a cancelled or pending attempt by a runner who paid in another entry (same name + same email or phone). Replaces the `list_runners()` applied live on 7 Nov from branch `claude/funny-lovelace-9f4mrv` (full phone for every viewer). Changes nothing else. Rollback: `supabase/rollbacks/0031_viewer_field_access.down.sql` |
 
 0009 is not optional. 0006 removed the old permissive policies by name, which
 missed allow-all policies that had been created outside these migrations. It
@@ -153,19 +154,39 @@ create accounts on your project, and **Add user** keeps working without them.
 ### Stats viewers (view-only team logins)
 
 A stats viewer signs in at `/admin` and gets two read-only tabs (needs
-migrations 0022 and 0023):
+migrations 0022, 0023 and 0031):
 
 - **Stats**: entry counts by discount code, category, payment status and day,
   plus a CSV of those totals.
 - **Runners**: one row per entry, every status, with name, category,
   individual/group (and group name), payment status, amount paid, coupon code,
-  Razorpay payment ID, registered at, bib, T-shirt size and city. The phone
-  shows only its last 4 digits and the email only its first 2 characters plus
-  the domain; the database masks them, so the full values never reach the
-  browser. Date of birth, emergency contact, blood group and medical details are
-  never included. Searchable by name, phone last 4 and Razorpay ID; filterable
-  by category and payment status; CSV of exactly these columns. A status key
-  above the list says what PAID, PENDING, CANCELLED and REFUNDED mean.
+  Razorpay payment ID, registered at, bib, T-shirt size and city. Searchable by
+  name, phone and Razorpay ID (and email when it is switched on); filterable by
+  category and payment status; CSV of exactly the columns on screen. A status
+  key above the list says what PAID, PENDING, CANCELLED and REFUNDED mean.
+
+  **What else each viewer sees is set per person in Admin → Team** (0031).
+  Six switches, all off for a new viewer:
+
+  | Switch | On | Off |
+  | --- | --- | --- |
+  | Phone | full number, tap to call | last 4 digits |
+  | Email | full address | first 2 characters + domain |
+  | Emergency contact | name and number | not sent |
+  | Blood group & medical | blood group, medical condition yes/no, allergies | not sent |
+  | Age & gender | age on race day, gender | not sent |
+  | Address & club | state, pincode, running club | not sent |
+
+  The database applies the switches (`list_runners()`), so a switched-off
+  detail never reaches that person's browser, and the date of birth is never
+  sent at all. A switch takes effect on the viewer's next Refresh. The privacy
+  policy shares medical details with the race-day medical team only, so leave
+  that switch off for anyone else.
+
+  A CANCELLED or PENDING row marked **Registered: 10K · bib 10005** is an
+  earlier attempt by a runner who paid in that other entry: same name, and the
+  same email or phone. The name has to match because one email or phone can
+  cover a whole family (0030).
 
   **Amount paid** is what the runner was charged, after any coupon, and only
   for PAID entries. It never follows the category's current price. A solo
@@ -193,9 +214,11 @@ Never add a viewer to `admin_users`: every row there is a full admin.
    ```
 
    One row back means done. No rows means no user has that email.
-3. They sign in at `/admin`.
+3. In **Admin → Team**, switch on what they should see. Everything starts off.
+4. They sign in at `/admin`.
 
-**Deactivate a viewer** (keeps the record of who had access)
+**Deactivate a viewer** (keeps the record of who had access): switch off
+**Can sign in** on their card in Admin → Team, or in the SQL editor:
 
 ```sql
 update public.stats_viewers set active = false
@@ -213,18 +236,26 @@ Their `stats_viewers` row goes with it.
 
 **Who has access**
 
+Admin → Team lists every viewer with their switches, last sign-in and who
+last changed them. Or in the SQL editor:
+
 ```sql
-select u.email, v.name, v.active, v.created_at
+select u.email, v.name, v.active,
+       v.show_phone, v.show_email, v.show_emergency_contact,
+       v.show_medical, v.show_age_gender, v.show_address_club,
+       v.updated_at, v.created_at
 from public.stats_viewers v
 join auth.users u on u.id = v.user_id
 order by v.created_at;
 ```
 
 **Rolling back**: in the SQL editor, run
-`supabase/rollbacks/0023_runner_lookup.down.sql` to remove only the Runners
-tab's data (the Stats tab keeps working). To remove viewers entirely, run that
-first and then `supabase/rollbacks/0022_stats_viewers.down.sql`. Each drops only
-what its migration added; admins are unaffected.
+`supabase/rollbacks/0031_viewer_field_access.down.sql` to remove the per-viewer
+switches (viewers go back to the masked list from 0023, and the switches are
+forgotten). `supabase/rollbacks/0023_runner_lookup.down.sql` then removes the
+Runners tab's data (the Stats tab keeps working). To remove viewers entirely,
+run those first and then `supabase/rollbacks/0022_stats_viewers.down.sql`. Each
+drops only what its migration added; admins are unaffected.
 
 ### Database tests
 

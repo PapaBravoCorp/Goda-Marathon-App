@@ -45,9 +45,11 @@ create schema if not exists auth;
 grant usage on schema auth to anon, authenticated, service_role;
 
 create table if not exists auth.users (
-  id         uuid primary key,
-  email      text,
-  created_at timestamptz not null default now()
+  id              uuid primary key,
+  email           text,
+  created_at      timestamptz not null default now(),
+  -- Shown in Admin -> Team (list_stats_viewers(), 0031).
+  last_sign_in_at timestamptz
 );
 
 create or replace function auth.uid()
