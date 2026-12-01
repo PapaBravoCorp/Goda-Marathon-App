@@ -24,10 +24,14 @@ PORT="${PGTEST_PORT:-54329}"
 # their rollbacks run. Add to these lists when a new rollback script is added.
 ADDED_TABLES="'stats_viewers', 'registration_log'"
 ADDED_FUNCTIONS="'can_view_stats', 'get_reg_stats', 'list_registrations_basic', 'mask_phone', 'mask_email', 'log_registration_event', 'admin_registration_log', '_live_entry_email',
-  'runner_name_key', 'is_runner_registered'"
+  'runner_name_key', 'is_runner_registered',
+  'get_runner_access', 'list_runners', 'list_stats_viewers', 'set_stats_viewer_access'"
 # Columns the reversible migrations add to existing tables, as table.column.
 ADDED_COLUMNS="'events.featured_coupon_code', 'site_settings.category_badge', 'site_settings.category_badge_text',
-  'coupons.next_discount_value', 'coupons.next_discount_from', 'events.featured_coupon_auto_apply'"
+  'coupons.next_discount_value', 'coupons.next_discount_from', 'events.featured_coupon_auto_apply',
+  'stats_viewers.show_phone', 'stats_viewers.show_email', 'stats_viewers.show_emergency_contact',
+  'stats_viewers.show_medical', 'stats_viewers.show_age_gender', 'stats_viewers.show_address_club',
+  'stats_viewers.updated_at', 'stats_viewers.updated_by'"
 
 if [ -z "${PG_BIN:-}" ]; then
   if command -v pg_ctl >/dev/null 2>&1; then

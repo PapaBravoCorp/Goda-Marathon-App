@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import {
   Lock, LogOut, Eye, EyeOff, ShieldCheck, Users, LayoutGrid,
   CalendarClock, Image, Settings, Mail, MessageSquare, Mailbox, AlertTriangle,
-  UsersRound, Tag, Globe, BarChart3, Activity,
+  UsersRound, Tag, Globe, BarChart3, Activity, UserCog,
 } from 'lucide-react';
 import { CURRENT_EVENT } from '../utils/constants';
 import { getCurrentEvent } from '../utils/services/events';
@@ -22,6 +22,7 @@ import NotificationsManager from '../components/admin/NotificationsManager';
 import ContentManager from '../components/admin/ContentManager';
 import WebsiteSettings from '../components/admin/WebsiteSettings';
 import SubscriberManager from '../components/admin/SubscriberManager';
+import TeamAccessManager from '../components/admin/TeamAccessManager';
 import Seo from '../components/Seo';
 
 import './Admin.css';
@@ -140,6 +141,7 @@ const TABS = [
   { id: 'content', label: 'Content', icon: MessageSquare },
   { id: 'website', label: 'Website', icon: Globe },
   { id: 'event', label: 'Settings', icon: Settings },
+  { id: 'team', label: 'Team', icon: UserCog },
   { id: 'notifications', label: 'Email', icon: Mail },
   { id: 'subscribers', label: 'Subscribers', icon: Mailbox },
 ];
@@ -293,6 +295,7 @@ export default function Admin() {
         {activeTab === 'content' && <ContentManager />}
         {activeTab === 'website' && <WebsiteSettings />}
         {activeTab === 'event' && <EventSettings />}
+        {activeTab === 'team' && <TeamAccessManager />}
         {activeTab === 'notifications' && (
           <NotificationsManager eventUuid={eventId} eventSlug={eventId} />
         )}
