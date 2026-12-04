@@ -3564,6 +3564,10 @@
 /* Prizes tab (components/admin/PrizeManager.jsx) */
 .admin-prize-table td { vertical-align: middle; }
 
+/* With many places on a tablet the table scrolls sideways (admin-table-wrap)
+   instead of crushing the name to a letter per line. */
+.admin-prize-cat { min-width: 160px; }
+
 .admin-prize-distance {
   display: block;
   font-size: 0.75rem;
@@ -3597,3 +3601,86 @@
 
 .admin-prize-preview .prize-purse { font-size: clamp(2.5rem, 7vw, 4.5rem); }
 .admin-prize-preview .prize-sub { margin-bottom: 1.5rem; }
+
+/* Phones: each category becomes a small card instead of a table row, with
+   its own labels (from data-label), so nothing is squeezed sideways. */
+@media (max-width: 640px) {
+  .admin-prize-table,
+  .admin-prize-table tbody,
+  .admin-prize-table td { display: block; }
+
+  .admin-prize-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+  }
+
+  .admin-prize-table tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 12px;
+    padding: 14px 0;
+  }
+
+  .admin-prize-table tbody tr:hover { background: none; }
+
+  .admin-prize-table td { padding: 0; }
+
+  .admin-prize-table td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 4px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+  }
+
+  .admin-prize-cat,
+  .admin-prize-other { grid-column: 1 / -1; }
+
+  .admin-prize-amount,
+  .admin-prize-note { width: 100%; }
+
+  .admin-prize-total {
+    grid-column: 1 / -1;
+    display: flex !important;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+
+  .admin-prize-total::before { margin-bottom: 0 !important; }
+}
+
+/* Category cards: the four details wrap as whole items instead of
+   breaking mid-word ("Flag- / off"), and sit two to a row on phones. */
+.admin-cat-meta {
+  flex-wrap: wrap;
+  row-gap: 0.35rem;
+}
+
+@media (max-width: 560px) {
+  .admin-cat-meta {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.4rem 1rem;
+  }
+
+  /* A header with one action button puts it on its own full-width row on a
+     phone, so there is room for its words: "Add Category", "Save Changes"
+     instead of a wide bar holding a bare icon. Headers with several buttons
+     wrap them in a div and keep the icon-only look. */
+  .admin-media-header > .admin-action-btn .admin-action-label {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0;
+    overflow: visible;
+    clip: auto;
+  }
+
+  .admin-media-header > .admin-action-btn { gap: 6px !important; }
+}

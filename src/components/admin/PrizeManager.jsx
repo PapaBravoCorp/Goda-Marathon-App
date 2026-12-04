@@ -320,12 +320,12 @@ export default function PrizeManager({ eventId }) {
                     const total = prizeAmounts(draftCat).reduce((s, n) => s + n, 0) * groupCount;
                     return (
                       <tr key={cat.id}>
-                        <td className="admin-cell-name">
+                        <td className="admin-cell-name admin-prize-cat">
                           {cat.name}
                           <span className="admin-cell-muted admin-prize-distance">{cat.distance}</span>
                         </td>
                         {Array.from({ length: form.places }, (_, i) => (
-                          <td key={i}>
+                          <td key={i} className="admin-prize-place" data-label={`${placeLabel(i)} (₹)`}>
                             <input
                               className="admin-prize-amount"
                               inputMode="numeric"
@@ -336,7 +336,7 @@ export default function PrizeManager({ eventId }) {
                             />
                           </td>
                         ))}
-                        <td>
+                        <td className="admin-prize-other" data-label="Other prize">
                           <input
                             className="admin-prize-note"
                             value={row.note}
@@ -346,7 +346,7 @@ export default function PrizeManager({ eventId }) {
                             aria-label={`${cat.name}, non-cash prize`}
                           />
                         </td>
-                        <td className="admin-cell-muted admin-prize-total">{total > 0 ? formatRupees(total) : '—'}</td>
+                        <td className="admin-cell-muted admin-prize-total" data-label="Total">{total > 0 ? formatRupees(total) : '—'}</td>
                       </tr>
                     );
                   })}
