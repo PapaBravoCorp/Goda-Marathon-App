@@ -13,6 +13,8 @@ import { resolveSiteBranding } from '../utils/siteBranding';
 import Seo from '../components/Seo';
 import { HeroImage } from '../components/HeroImage';
 import ErrorBoundary from '../components/ErrorBoundary';
+import { PrizeCards } from '../components/PrizeMoney';
+import { PRIZE_PURSE, formatRupees } from '../utils/prizeMoney';
 
 // Leaflet and the course maps are about 50 KB of gzipped JavaScript that only
 // this page needs, and only once a course is uploaded, so they load on demand.
@@ -203,6 +205,15 @@ export default function EventDetails() {
                   </div>
                 </div>
               </div>
+            </div>
+
+            {/* Prize money: amounts live in utils/prizeMoney.js, shared with the homepage. */}
+            <h3 id="prize-money" style={{ marginBottom: '8px' }}>Prize Money</h3>
+            <p className="text-muted" style={{ marginBottom: '24px' }}>
+              Total prize purse <strong className="accent-text">{formatRupees(PRIZE_PURSE)}</strong>
+            </p>
+            <div style={{ marginBottom: '48px' }}>
+              <PrizeCards categories={categories} />
             </div>
 
             {/* Course maps: one per category with a GPX file uploaded in
