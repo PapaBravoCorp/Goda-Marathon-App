@@ -19,7 +19,7 @@ export const ORGANISER = {
   logo: 'https://zckzxjuyidetjbxszrex.supabase.co/storage/v1/object/public/past-events/sponsors/g5-logo-1-muy9fugxka5ab.webp',
   // Set once the G5 Foundation site has a public address; the button stays
   // hidden while this is empty.
-  website: '',
+  website: 'https://g5-foundation.pages.dev',
   paragraphs: [
     'G5 Foundation is the Nashik-based team that started this race and organises it each year with our partners.',
     'We started the Godavari Expedition in March 2025 to get runners off city roads and onto the trails, grassland and ridges around the Gangapur backwaters. The second edition, in October 2025, became the GODA Epic Trail. The third, on 20 December 2026, adds the 21 km half marathon.',
