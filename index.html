@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>G5 Foundation</title>
+<meta name="description" content="G5 Foundation organises the GODA Epic Trail Run on the hills around the Gangapur backwaters, Nashik. Third edition: 20 December 2026.">
+<meta property="og:title" content="G5 Foundation">
+<meta property="og:description" content="Trail running on the hills around the Gangapur backwaters, Nashik. Organisers of the GODA Epic Trail Run.">
+<meta property="og:image" content="img/ridge.webp">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE  occasion: a small organisation's home page, outdoors and confident, every fact real
+   IDEA   a marked trail course: red and yellow course flags (as in the race photos) mark each stop on the page
+   PICTURE full-bleed drone photo of runners on the ridge; editions drawn as flags along one trail line
+   COLOUR ridge green ground for bands, white page, flag red #E4572E as the accent, flag yellow for small marks
+   TYPE   Archivo condensed 800 for display, Inter for text
+   LAYOUT laptop: photo hero with title bottom-left and next-race card right; phone: title, card, then sections stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1710);--ink:light-dark(#0f1d14,#e7efe8);--muted:light-dark(#4b5c50,#a3b5a7);--line:light-dark(#d9e3da,#22382a);--band:light-dark(#1d4a2a,#112a19);--band-ink:#eef5ee;--alt:light-dark(#eef4ec,#101f15);--card:light-dark(#ffffff,#13241a);--red:light-dark(#d2461f,#f0714b);--red-fill:#E4572E;--yel:#F2C230;--icon:light-dark(#1d4a2a,#86b892)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+img{max-width:100%;display:block}
+a{color:inherit}
+h1,h2,h3{font-family:Archivo,'Arial Narrow',sans-serif;font-stretch:78%;font-weight:800;line-height:1.05;letter-spacing:-.01em;margin:0;text-wrap:balance}
+h2{font-size:clamp(32px,4.6vw,52px)}
+h3{font-size:24px}
+p{margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(5vw,16px)}
+.band{padding-block:clamp(48px,7vw,104px)}
+.lede{font-size:18px;color:var(--muted);max-width:62ch}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:0 20px;border-radius:6px;font-weight:600;text-decoration:none;white-space:nowrap;border:2px solid transparent;transition:transform .15s}
+.btn:hover{transform:translateY(-1px)}
+.btn:focus-visible,a:focus-visible,button:focus-visible{outline:3px solid var(--yel);outline-offset:3px}
+.btn-red{background:var(--red-fill);color:#fff}
+.btn-ghost{border-color:currentColor}
+.flag{width:14px;height:20px;flex:none}
+
+/* nav */
+.nav{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.nav .wrap{display:flex;align-items:center;gap:24px;min-height:64px;flex-wrap:wrap}
+.mark{display:flex;align-items:center;gap:10px;text-decoration:none;font-family:Archivo,sans-serif;font-stretch:78%;font-weight:800;font-size:22px}
+.mark b{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--band);color:var(--band-ink);font-size:17px;font-stretch:90%}
+.links{display:flex;gap:4px 20px;flex-wrap:wrap;margin-left:auto}
+.links a{text-decoration:none;font-weight:500;font-size:15px;padding:10px 0;color:var(--muted)}
+.links a:hover{color:var(--ink)}
+.nav .btn{min-height:40px;padding:0 16px;font-size:15px}
+
+/* hero */
+.hero{position:relative;min-height:min(86svh,820px);display:grid;align-items:end;color:#fff;background:#1d4a2a}
+.hero>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:60% 40%}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,24,13,.05) 30%,rgba(8,24,13,.82) 100%)}
+.hero .wrap{position:relative;z-index:1;width:100%;display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:32px;align-items:end;padding-bottom:clamp(28px,5vw,64px)}
+.hero h1{font-size:clamp(52px,8.6vw,116px);font-stretch:70%;line-height:.92}
+.hero p{font-size:clamp(17px,1.6vw,20px);max-width:36ch;margin-top:16px;color:#e4ede5}
+.hero .cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:24px}
+.next{background:rgba(255,255,255,.96);color:#0f1d14;border-radius:10px;padding:22px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.next small{display:flex;align-items:center;gap:8px;font-weight:600;color:#b33c1a;font-size:14px}
+.next h3{font-size:30px;margin:8px 0 4px}
+.next dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:14px 0 18px;font-size:15px}
+.next dt{color:#4b5c50}
+.next dd{margin:0;font-weight:600}
+.next .btn{width:100%;justify-content:center}
+
+/* about */
+.about{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(32px,5vw,72px);align-items:start}
+.about .lede{margin-top:20px}
+.about .motto{margin-top:28px;font-family:Archivo,sans-serif;font-stretch:78%;font-weight:800;font-size:26px;color:var(--red)}
+.pillars{display:grid;gap:0;border-top:1px solid var(--line)}
+.pillar{display:grid;grid-template-columns:44px 1fr;gap:16px;padding:22px 0;border-bottom:1px solid var(--line)}
+.pillar svg{width:44px;height:44px}
+.pillar h3{font-size:22px;margin-bottom:4px}
+.pillar p{color:var(--muted)}
+
+/* GODA band */
+.goda{background:var(--band);color:var(--band-ink)}
+.goda-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(28px,4vw,56px);align-items:stretch}
+.goda-photo{border-radius:10px;overflow:hidden;min-height:340px}
+.goda-photo img{width:100%;height:100%;object-fit:cover}
+.goda .lede{color:#cfe0d1;margin-top:16px}
+.cats{list-style:none;padding:0;margin:24px 0 28px;border-top:1px solid rgba(255,255,255,.18)}
+.cats li{display:grid;grid-template-columns:minmax(84px,max-content) 1fr auto;gap:12px;align-items:baseline;padding:12px 0;border-bottom:1px solid rgba(255,255,255,.18)}
+.cats b{font-family:Archivo,sans-serif;font-stretch:72%;font-weight:800;font-size:28px;color:var(--yel);white-space:nowrap}
+.cats span{font-weight:500}
+.cats em{font-style:normal;color:#b9cdbb;font-size:14px;white-space:nowrap}
+.goda .cta{display:flex;gap:12px;flex-wrap:wrap}
+
+/* editions */
+.trail{list-style:none;padding:0;margin:48px 0 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;position:relative}
+.trail::before{content:"";position:absolute;left:0;right:0;top:19px;border-top:3px dashed var(--line)}
+.stop{position:relative}
+.stop .pin{position:relative;display:flex;align-items:center;gap:10px;height:40px;background:var(--bg);width:max-content;padding-right:12px}
+.stop .pin svg{width:22px;height:32px}
+.stop .when{font-family:Archivo,sans-serif;font-stretch:78%;font-weight:800;font-size:22px;white-space:nowrap}
+.stop article{margin-top:16px;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;height:calc(100% - 56px);display:flex;flex-direction:column}
+.stop .body{padding:18px 20px 22px;display:grid;gap:8px}
+.stop .meta{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--muted)}
+.stop .meta span{white-space:nowrap}
+.stop.is-next article{border:2px solid var(--red-fill)}
+.stop.is-next .when{color:var(--red)}
+.note{margin-top:20px;font-size:14px;color:var(--muted)}
+
+/* gallery */
+.gal-head{display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap}
+.gal-btns{display:flex;gap:8px}
+.gal-btns button{width:46px;height:46px;border-radius:50%;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font-size:20px;cursor:pointer}
+.gal-btns button:hover{border-color:var(--ink)}
+.gal{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;margin-top:28px;padding-bottom:8px;scrollbar-width:thin}
+.gal figure{flex:0 0 min(78%,620px);margin:0;scroll-snap-align:start}
+.gal img{width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:10px}
+.gal figcaption{font-size:14px;color:var(--muted);margin-top:8px}
+
+/* people + partners */
+.alt{background:var(--alt)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(32px,5vw,72px)}
+.people{list-style:none;padding:0;margin:24px 0 0;display:grid;gap:0;border-top:1px solid var(--line)}
+.people li{display:grid;grid-template-columns:48px 1fr;gap:14px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
+.ini{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:var(--band);color:var(--band-ink);font-family:Archivo,sans-serif;font-stretch:80%;font-weight:800;font-size:20px}
+.people strong{display:block;font-size:17px}
+.people span{color:var(--muted);font-size:15px}
+.guests{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:24px}
+.guest{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px}
+.guest strong{display:block;font-family:Archivo,sans-serif;font-stretch:78%;font-weight:800;font-size:22px;line-height:1.1}
+.guest span{color:var(--muted);font-size:15px}
+.partners{list-style:none;padding:0;margin:24px 0 0;display:flex;flex-wrap:wrap;gap:10px}
+.partners li{border:1.5px solid var(--line);background:var(--card);border-radius:999px;padding:8px 16px;font-weight:600;font-size:15px;white-space:nowrap}
+.partners li.lead{border-color:var(--red-fill)}
+h3.sub{font-size:26px;margin-top:40px}
+
+/* get involved */
+.ways{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:32px}
+.way{border-top:4px solid var(--band);padding-top:18px;display:grid;gap:10px;align-content:start}
+.way:nth-child(2){border-color:var(--red-fill)}
+.way:nth-child(3){border-color:var(--yel)}
+.way p{color:var(--muted)}
+.way a{font-weight:600;color:var(--red);text-decoration-thickness:2px;text-underline-offset:3px}
+
+/* contact + footer */
+.contact{background:var(--band);color:var(--band-ink)}
+.contact-grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:clamp(28px,5vw,72px);align-items:center}
+.contact .lede{color:#cfe0d1;margin-top:14px}
+.contact dl{display:grid;grid-template-columns:auto 1fr;gap:12px 20px;margin:0;font-size:17px}
+.contact dt{color:#b9cdbb}
+.contact dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.contact dd a{text-underline-offset:3px}
+footer{background:#08130c;color:#9fb3a3;font-size:14px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between;padding-block:24px}
+footer a{color:#dfe9e0}
+
+@media(max-width:900px){
+.hero .wrap,.about,.goda-grid,.two,.contact-grid{grid-template-columns:minmax(0,1fr)}
+.goda-photo{min-height:260px;order:-1}
+.trail{grid-template-columns:minmax(0,1fr);gap:28px;padding-left:28px}
+.trail::before{left:10px;right:auto;top:0;bottom:0;border-top:0;border-left:3px dashed var(--line)}
+.stop .pin{margin-left:-29px;padding-left:0;background:none}
+.stop article{height:auto}
+.ways{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:600px){
+.links{display:none}
+.nav .wrap{flex-wrap:nowrap;gap:12px}
+.mark{font-size:19px}
+.nav .btn{margin-left:auto;padding:0 12px;font-size:14px}
+.hero{min-height:auto;padding-top:38vh}
+.next{padding:18px}
+.guests{grid-template-columns:minmax(0,1fr)}
+.cats li{grid-template-columns:minmax(76px,max-content) 1fr;row-gap:0}
+.cats em{grid-column:2}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.btn{transition:none}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="flag" viewBox="0 0 14 20"><rect x="0" y="0" width="1.8" height="20" rx=".9" fill="#5a4a3a"/><path d="M1.8 1 L13.5 4.6 L1.8 8.2Z" fill="currentColor"/></symbol>
+</svg>
+
+<header class="nav">
+  <div class="wrap">
+    <a class="mark" href="#top" aria-label="G5 Foundation, back to top"><b>G5</b>G5 Foundation</a>
+    <nav class="links" aria-label="Sections">
+      <a href="#about">About</a><a href="#goda">GODA</a><a href="#editions">Editions</a><a href="#people">People</a><a href="#contact">Contact</a>
+    </nav>
+    <a class="btn btn-red" href="https://godavariexpedition.in/register">Run GODA 2026</a>
+  </div>
+</header>
+
+<main id="top">
+<section class="hero" aria-labelledby="hero-title">
+  <img src="img/ridge.webp" alt="Runners on a grassy ridge above the Gangapur backwaters, seen from a drone" fetchpriority="high">
+  <div class="wrap">
+    <div>
+      <h1 id="hero-title">G5 Foundation</h1>
+      <p>We put on trail runs in the hills around the Gangapur backwaters, Nashik, and the GODA Epic Trail Run is our flagship race.</p>
+      <div class="cta">
+        <a class="btn btn-ghost" href="#about">Who we are</a>
+        <a class="btn btn-ghost" href="#editions">Past editions</a>
+      </div>
+    </div>
+    <aside class="next" aria-label="Next race">
+      <small><svg class="flag" style="color:#E4572E"><use href="#flag"/></svg>Registrations open</small>
+      <h3>GODA Epic Trail Run 2026</h3>
+      <dl>
+        <dt>Date</dt><dd>Sunday, 20 December 2026</dd>
+        <dt>Start</dt><dd>Palm Stays, Girnare, Nashik</dd>
+        <dt>Distances</dt><dd>3, 5, 10, 15 and 21 km</dd>
+      </dl>
+      <a class="btn btn-red" href="https://godavariexpedition.in/register">Register on godavariexpedition.in</a>
+    </aside>
+  </div>
+</section>
+
+<section class="band" id="about" aria-labelledby="about-title">
+  <div class="wrap about">
+    <div>
+      <h2 id="about-title">Running, adventure and the landscape of the Godavari</h2>
+      <p class="lede">G5 Foundation is a Nashik-based team of organisers. We started the Godavari Expedition to get runners off city roads and onto the trails, grassland and ridges of the Godavari region.</p>
+      <p class="lede">Now in its third edition, the race is called the GODA Epic Trail Run. It starts and finishes at Palm Stays in Girnare, on the Gangapur Dam backwaters, and the routes climb into the hills around it.</p>
+      <p class="motto">Run with Nature. Run for Life.</p>
+    </div>
+    <div class="pillars">
+      <div class="pillar">
+        <svg viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="22" fill="var(--alt)"/><path d="M8 32 L18 16 L24 24 L28 19 L36 32Z" fill="var(--icon)"/><path d="M18 16 L21 20.8 L15.6 20" fill="#fff" opacity=".85"/></svg>
+        <div><h3>Trail, not tarmac</h3><p>Dirt tracks, grass slopes and ridgelines above the backwaters, with up to 400 m of climbing on the half marathon.</p></div>
+      </div>
+      <div class="pillar">
+        <svg viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="22" fill="var(--alt)"/><path d="M22 9 L33 13 V22 C33 29 28 33 22 35 C16 33 11 29 11 22 V13Z" fill="var(--icon)"/><path d="M20 16h4v4h4v4h-4v4h-4v-4h-4v-4h4z" fill="#fff"/></svg>
+        <div><h3>Looked after on the course</h3><p>Aid stations with water, electrolytes, glucose biscuits and fruit, plus emergency medical support, physiotherapists and mountain rescue.</p></div>
+      </div>
+      <div class="pillar">
+        <svg viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="22" fill="var(--alt)"/><path d="M12 31 C16 22 26 26 30 15" stroke="var(--icon)" stroke-width="3" fill="none" stroke-dasharray="4 4" stroke-linecap="round"/><circle cx="12" cy="31" r="3.5" fill="var(--icon)"/><use href="#flag" x="28" y="7" width="10" height="14" style="color:#E4572E"/></svg>
+        <div><h3>A distance for every runner</h3><p>From a 3 km obstacle run open from age 7 to a 21 km trail half marathon. First-timers and seasoned trail runners share the same morning.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band goda" id="goda" aria-labelledby="goda-title">
+  <div class="wrap goda-grid">
+    <div>
+      <h2 id="goda-title">GODA Epic Trail Run, third edition</h2>
+      <p class="lede">Sunday 20 December 2026, from Palm Stays, Girnare. This year adds the 21 km Goda Mahayatra and a 3 km obstacle run for families. Chip timing on the 10, 15 and 21 km routes.</p>
+      <ul class="cats">
+        <li><b>3 km</b><span>Obstacle run</span><em>age 7+</em></li>
+        <li><b>5 km</b><span>Goda Yatra</span><em>age 10+</em></li>
+        <li><b>10 km</b><span>Goda Sadhana</span><em>age 10+</em></li>
+        <li><b>15 km</b><span>Goda Tapasya</span><em>age 15+</em></li>
+        <li><b>21 km</b><span>Goda Mahayatra</span><em>age 18+</em></li>
+      </ul>
+      <div class="cta">
+        <a class="btn btn-red" href="https://godavariexpedition.in/register">Register</a>
+        <a class="btn btn-ghost" href="https://godavariexpedition.in/event">Routes and race details</a>
+      </div>
+    </div>
+    <div class="goda-photo"><img src="img/startline.webp" alt="Runners in GODA Epic Trail tees on a dirt track at the 2025 race" loading="lazy"></div>
+  </div>
+</section>
+
+<section class="band" id="editions" aria-labelledby="ed-title">
+  <div class="wrap">
+    <h2 id="ed-title">Three editions on the same hills</h2>
+    <p class="lede" style="margin-top:14px">Each year has added a longer distance. Runner counts are as published on godavariexpedition.in.</p>
+    <ol class="trail">
+      <li class="stop">
+        <div class="pin"><svg style="color:var(--yel)"><use href="#flag"/></svg><span class="when">2 March 2025</span></div>
+        <article><div class="body"><h3>Godavari Expedition</h3><p>The first race, at Palm Stays on the backwaters.</p><div class="meta"><span>2, 5 and 10 km</span><span>300+ runners</span></div></div></article>
+      </li>
+      <li class="stop">
+        <div class="pin"><svg style="color:var(--yel)"><use href="#flag"/></svg><span class="when">5 October 2025</span></div>
+        <article><div class="body"><h3>GODA Epic Trail</h3><p>The race took its new name and added a 15 km route.</p><div class="meta"><span>2, 5, 10 and 15 km</span><span>500+ runners</span></div></div></article>
+      </li>
+      <li class="stop is-next">
+        <div class="pin"><svg style="color:#E4572E"><use href="#flag"/></svg><span class="when">20 December 2026</span></div>
+        <article><div class="body"><h3>GODA Epic Trail Run 2026</h3><p>Adds the 21 km half marathon, with Sakal Media Group as event partner.</p><div class="meta"><span>3 to 21 km</span><span>Registrations open</span></div></div></article>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="band alt" aria-labelledby="gal-title">
+  <div class="wrap">
+    <div class="gal-head">
+      <h2 id="gal-title">From the October 2025 race</h2>
+      <div class="gal-btns"><button type="button" id="prev" aria-label="Previous photo">&larr;</button><button type="button" id="next" aria-label="Next photo">&rarr;</button></div>
+    </div>
+    <div class="gal" id="gal" tabindex="0" aria-label="Photo gallery, scrolls sideways">
+      <figure><img src="img/valley.webp" alt="Runners along a ridge above farmland" loading="lazy"><figcaption>Runners strung out along the ridge</figcaption></figure>
+      <figure><img src="img/runners.webp" alt="Two runners on a dirt track, one making a peace sign" loading="lazy"><figcaption>On the dirt track out of the start</figcaption></figure>
+      <figure><img src="img/climb.webp" alt="Runners walking up a steep grass slope" loading="lazy"><figcaption>The climb, marked with red and yellow course flags</figcaption></figure>
+      <figure><img src="img/steps.webp" alt="A runner with a hydration pack stepping up a dirt path" loading="lazy"><figcaption>Stepping up the steep section</figcaption></figure>
+      <figure><img src="img/summit.webp" alt="Marshals on a ridge top cheering runners" loading="lazy"><figcaption>Marshals at the top of the climb</figcaption></figure>
+    </div>
+      </div>
+</section>
+
+<section class="band" id="people" aria-labelledby="people-title">
+  <div class="wrap two">
+    <div>
+      <h2 id="people-title">The people behind it</h2>
+      <p class="lede" style="margin-top:14px">A small team of friends runs the race end to end, from the route recce to the results page.</p>
+      <ul class="people">
+        <li><span class="ini">A</span><div><strong>Akash</strong><span>Partnerships, permissions and medical</span></div></li>
+        <li><span class="ini">A</span><div><strong>Aditya</strong><span>Route recce, course marking and aid stations</span></div></li>
+        <li><span class="ini">S</span><div><strong>Shri</strong><span>Volunteers, venue and parking</span></div></li>
+        <li><span class="ini">P</span><div><strong>Prabodh</strong><span>Website, registrations, medal and tee design</span></div></li>
+        <li><span class="ini">P</span><div><strong>Praful</strong><span>Photography and film</span></div></li>
+      </ul>
+    </div>
+    <div id="partners">
+      <h3 class="sub" style="margin-top:0">Guests of honour</h3>
+      <div class="guests">
+        <div class="guest"><strong>Vijendra Singh</strong><span>Head coach, national-level running</span></div>
+        <div class="guest"><strong>Sanjivani Jadhav</strong><span>Indian long-distance athlete</span></div>
+      </div>
+      <h3 class="sub">Partners so far</h3>
+      <ul class="partners">
+        <li class="lead">Sakal Media Group</li><li class="lead">Palm Stays</li><li>Decathlon</li><li>Coros</li><li>Leap</li><li>Protein Bistro</li><li>Ajanta</li><li>MET Institute of Management</li><li>Sony Gifts</li>
+      </ul>
+      <p class="note">Outlined: 2026 event partner and our venue.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" aria-labelledby="ways-title">
+  <div class="wrap">
+    <h2 id="ways-title">Get involved</h2>
+    <div class="ways">
+      <div class="way"><h3>Run</h3><p>Pick a distance for 20 December. Entries, prices and discount codes are on the race site.</p><a href="https://godavariexpedition.in/register">Register for GODA 2026</a></div>
+      <div class="way"><h3>Partner with us</h3><p>Brands, clubs and running groups who want to work with us on GODA and the trail events after it.</p><a href="#contact">Talk to Akash</a></div>
+      <div class="way"><h3>Volunteer</h3><p>Marshal a climb, crew an aid station or help at the kit desk. Race morning starts early.</p><a href="#contact">Message us on WhatsApp</a></div>
+    </div>
+  </div>
+</section>
+
+<section class="band contact" id="contact" aria-labelledby="contact-title">
+  <div class="wrap contact-grid">
+    <div>
+      <h2 id="contact-title">Get in touch</h2>
+      <p class="lede">For partnerships, volunteering or a question about the race, message Akash on WhatsApp or write to us.</p>
+    </div>
+    <dl>
+      <dt>WhatsApp</dt><dd><a href="https://wa.me/918208592273">Akash Gadekar, +91 82085 92273</a></dd>
+      <dt>Email</dt><dd><a href="mailto:godavariexpedition@gmail.com">godavariexpedition@gmail.com</a></dd>
+      <dt>Instagram</dt><dd><a href="https://www.instagram.com/godavariexpedition/">@godavariexpedition</a></dd>
+      <dt>Address</dt><dd>Tidke Colony, Nashik, Maharashtra</dd>
+    </dl>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>&copy; 2026 G5 Foundation, Nashik</span>
+    <span>Race site: <a href="https://godavariexpedition.in">godavariexpedition.in</a></span>
+  </div>
+</footer>
+
+<script>
+{
+  const gal = document.getElementById('gal');
+  const step = (dir) => {
+    const fig = gal.querySelector('figure');
+    const w = fig ? fig.getBoundingClientRect().width + 16 : gal.clientWidth;
+    gal.scrollBy({ left: dir * w, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  };
+  document.getElementById('prev').addEventListener('click', () => step(-1));
+  document.getElementById('next').addEventListener('click', () => step(1));
+  gal.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight') { e.preventDefault(); step(1); }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1); }
+  });
+}
+</script>
+</body>
+</html>
