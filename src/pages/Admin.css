@@ -3560,3 +3560,40 @@
   font-weight: 600;
   color: var(--color-primary);
 }
+
+/* Prizes tab (components/admin/PrizeManager.jsx) */
+.admin-prize-table td { vertical-align: middle; }
+
+.admin-prize-distance {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+
+.admin-prize-table input {
+  padding: 8px 10px;
+  font-size: 0.9rem;
+}
+
+.admin-prize-amount { width: 104px; font-variant-numeric: tabular-nums; }
+.admin-prize-note { width: 170px; }
+
+.admin-prize-total {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-prize-sum {
+  margin: 1rem 0 0;
+  font-size: 0.9rem;
+}
+
+/* The site's own prize band, drawn small: the same tokens and components. */
+.admin-prize-preview {
+  padding: 2rem 1.25rem;
+  border-radius: 12px;
+  border: 1px solid var(--color-border);
+}
+
+.admin-prize-preview .prize-purse { font-size: clamp(2.5rem, 7vw, 4.5rem); }
+.admin-prize-preview .prize-sub { margin-bottom: 1.5rem; }

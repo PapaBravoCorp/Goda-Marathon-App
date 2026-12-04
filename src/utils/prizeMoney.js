@@ -1,67 +1,130 @@
 /**
- * Prize money for the 2026 edition, as announced on the Sakal x G5 poster.
+ * Prize money, set in Admin -> Prizes (migration 0032) and stored on the event
+ * row (show/hide, purse, tagline, groups) and on each category (cash per place,
+ * non-cash note). Pure helpers shared by the homepage band, the category
+ * cards, Event Details and the admin preview, so all four always agree.
  *
- * Every amount is paid once in EACH of the four groups below, so a distance's
- * total is (first + second) x 4. The homepage section, the category cards and
- * the Event Details page all read from here: change an amount once and every
- * place updates.
- *
- * Categories are matched by distance (Admin -> Categories, "21 Km" -> 21), so
- * renaming a category in the admin panel does not break the link.
+ * Before 0032 runs the columns are missing and prizeView() returns null:
+ * the site shows no prize money rather than guessing.
  */
 import { toKm } from './distances';
 
+// The limits the admin form enforces; the database checks the same (0032).
+export const MAX_PLACES = 5;
+export const MAX_GROUPS = 8;
+export const GROUP_MAX_LENGTH = 40;
+export const NOTE_MAX_LENGTH = 60;
+export const TAGLINE_MAX_LENGTH = 80;
+export const MAX_AMOUNT = 10000000;
+export const MAX_PURSE = 100000000;
+
+const PLACES = ['1st', '2nd', '3rd', '4th', '5th'];
+
+/** "1st" for 0, "2nd" for 1, … */
+export const placeLabel = (index) => PLACES[index] || `${index + 1}th`;
+
+/** True once migration 0032 has run: the event row carries the prize columns. */
+export const hasPrizeColumns = (event) => !!event && 'prizes_visible' in event;
+
+/** A category's cash prizes in rupees, 1st first. [] for none. */
+export function prizeAmounts(cat) {
+  const list = Array.isArray(cat?.prize_amounts) ? cat.prize_amounts : [];
+  return list.map(Number).filter(n => Number.isFinite(n) && n > 0);
+}
+
+/** A category's non-cash prize ("Gift hampers"), or ''. */
+export const prizeNote = (cat) => String(cat?.prize_note ?? '').trim();
+
+/** The groups each place is paid in. [] means one overall prize per place. */
+export function prizeGroups(event) {
+  const list = Array.isArray(event?.prize_groups) ? event.prize_groups : [];
+  return list.map(g => String(g ?? '').trim()).filter(Boolean);
+}
+
+/** How many times each place is paid: once per group, or once with no groups. */
+export const groupCount = (event) => Math.max(1, prizeGroups(event).length);
+
+/** Everything one category pays out, across all groups. */
+export function categoryPrizeTotal(cat, event) {
+  return prizeAmounts(cat).reduce((sum, n) => sum + n, 0) * groupCount(event);
+}
+
+/** All cash prizes of the edition added up. */
+export function totalCashPrizes(event, categories) {
+  return (categories || []).reduce((sum, cat) => sum + categoryPrizeTotal(cat, event), 0);
+}
+
+/** "21 Km Goda Mahayatra" -> "Goda Mahayatra": the card shows the distance itself. */
+export function nameWithoutDistance(name) {
+  return String(name || '').replace(/^\s*[\d.]+\s*(km|k)\b[\s:–-]*/i, '').trim();
+}
+
+/** "21 KM" from "21 Km"; falls back to the distance as typed. */
+export function distanceHeading(cat) {
+  const km = toKm(cat?.distance);
+  return Number.isFinite(km) && km > 0
+    ? `${Number(km.toFixed(1))} KM`
+    : String(cat?.distance || '').toUpperCase();
+}
+
+/** "Kumbh Challenge (3K)": a category named in a sentence. */
+function shortLabel(cat) {
+  const km = toKm(cat?.distance);
+  const name = nameWithoutDistance(cat?.name) || cat?.name || '';
+  return Number.isFinite(km) && km > 0 ? `${name} (${Number(km.toFixed(1))}K)` : name;
+}
+
+/** "A", "A and B", "A, B and C". */
+function joinNames(names) {
+  if (names.length <= 1) return names.join('');
+  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+}
+
 /**
- * The headline figure printed on the poster. Note: the cash prizes below add up
- * to ₹1,68,000 (see totalCashPrizes), not ₹3,00,000. Kept as the poster says
- * so the site matches the published creative; change it here if needed.
+ * Everything the site shows about prizes, or null when there is nothing to
+ * show: switched off in Admin -> Prizes, migration 0032 not run, or no
+ * category has a prize.
+ *
+ * {
+ *   purse      headline in rupees, or null to hide it (zero, or no cash at all)
+ *   tagline    line under the headline, or ''
+ *   groups     ['Men · Below 40', …], or [] for overall prizes
+ *   cash       categories with cash prizes, longest distance first
+ *   notes      [{ note: 'Gift hampers', label: 'Kumbh Challenge (3K) and Goda Yatra (5K)' }]
+ *              for categories whose only prize is not cash
+ * }
  */
-export const PRIZE_PURSE = 300000;
+export function prizeView(event, categories) {
+  if (!hasPrizeColumns(event) || !event.prizes_visible) return null;
 
-/** Each prize is paid in every one of these groups. */
-export const PRIZE_GROUPS = [
-  'Men · Below 40',
-  'Men · Above 40',
-  'Women · Below 40',
-  'Women · Above 40',
-];
+  const cats = categories || [];
+  const cash = cats
+    .filter(c => prizeAmounts(c).length > 0)
+    .sort((a, b) => (toKm(b.distance) || 0) - (toKm(a.distance) || 0));
 
-/** Cash prizes per distance, per group. `tag` is used only when no category matches. */
-export const DISTANCE_PRIZES = [
-  { km: 21, tag: 'Half Marathon', first: 15000, second: 5000 },
-  { km: 15, tag: 'Epic Trail', first: 10000, second: 3000 },
-  { km: 10, tag: 'Epic Trail', first: 7000, second: 2000 },
-];
+  // Categories with the same non-cash prize share one line.
+  const byNote = new Map();
+  cats
+    .filter(c => prizeAmounts(c).length === 0 && prizeNote(c))
+    .forEach(c => {
+      const note = prizeNote(c);
+      byNote.set(note, [...(byNote.get(note) || []), c]);
+    });
+  const notes = [...byNote].map(([note, list]) => ({ note, label: joinNames(list.map(shortLabel)) }));
 
-/** Distances that get gift hampers instead of cash. */
-export const HAMPER_DISTANCES = [
-  { km: 3, tag: '3K Obstacle Run' },
-  { km: 5, tag: '5K Run' },
-];
+  if (cash.length === 0 && notes.length === 0) return null;
 
-const sameKm = (cat, km) => Math.round(toKm(cat?.distance)) === km;
-
-/** The cash prize row for a category, or null when it has none. */
-export function prizeForCategory(cat) {
-  return DISTANCE_PRIZES.find(p => sameKm(cat, p.km)) || null;
+  const purse = event.prize_purse ?? totalCashPrizes(event, cats);
+  return {
+    purse: purse > 0 ? purse : null,
+    tagline: String(event.prize_tagline ?? '').trim(),
+    groups: prizeGroups(event),
+    cash,
+    notes,
+  };
 }
 
-/** The live category for a distance, or undefined. */
-export function categoryForKm(categories, km) {
-  return (categories || []).find(c => sameKm(c, km));
-}
-
-/** Everything paid out at one distance, across all four groups. */
-export function distanceTotal(prize) {
-  return (prize.first + prize.second) * PRIZE_GROUPS.length;
-}
-
-/** All cash prizes added up: ₹1,68,000 with the amounts above. */
-export function totalCashPrizes() {
-  return DISTANCE_PRIZES.reduce((sum, p) => sum + distanceTotal(p), 0);
-}
-
-/** ₹15,000 — Indian grouping, no decimals. */
+/** ₹15,000: Indian grouping, no decimals. */
 export function formatRupees(value) {
   return new Intl.NumberFormat('en-IN', {
     style: 'currency', currency: 'INR', maximumFractionDigits: 0,
