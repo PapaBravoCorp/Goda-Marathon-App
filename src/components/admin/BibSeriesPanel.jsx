@@ -87,9 +87,9 @@ export default function BibSeriesPanel({ categories, overview }) {
           <tbody>
             {rows.map(r => (
               <tr key={r.id}>
-                <td><span className="admin-badge admin-badge-paid">{formatBibSeries(r)}</span></td>
-                <td className="admin-cell-name">{r.name}</td>
-                <td className="admin-num">
+                <td className="admin-bib-range"><span className="admin-badge admin-badge-paid">{formatBibSeries(r)}</span></td>
+                <td className="admin-cell-name admin-bib-race">{r.name}</td>
+                <td className="admin-num" data-label="Issued">
                   {r.stats ? r.stats.issued : '—'}
                   {r.stats?.retired > 0 && (
                     <span className="admin-cell-muted" title="Numbers held by cancelled entries. They are never reissued.">
@@ -97,9 +97,9 @@ export default function BibSeriesPanel({ categories, overview }) {
                     </span>
                   )}
                 </td>
-                <td className="admin-num">{r.stats ? r.stats.awaiting_payment : '—'}</td>
-                <td className="admin-num">{r.stats ? r.stats.numbers_left : '—'}</td>
-                <td className="admin-num">{r.stats ? (r.stats.next_bib || 'Full') : '—'}</td>
+                <td className="admin-num" data-label="Awaiting payment">{r.stats ? r.stats.awaiting_payment : '—'}</td>
+                <td className="admin-num" data-label="Numbers left">{r.stats ? r.stats.numbers_left : '—'}</td>
+                <td className="admin-num" data-label="Next bib">{r.stats ? (r.stats.next_bib || 'Full') : '—'}</td>
               </tr>
             ))}
           </tbody>

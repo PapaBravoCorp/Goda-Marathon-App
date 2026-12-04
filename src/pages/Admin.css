@@ -3684,3 +3684,59 @@
 
   .admin-media-header > .admin-action-btn { gap: 6px !important; }
 }
+
+/* Bib series (Categories tab): the race name keeps its width on tablets,
+   and on phones each race becomes a small card, name and range on top, the
+   four counts two to a row with their own labels. Before, the range badge
+   (no wrap) squeezed the name to one letter per line. */
+.admin-bib-race { min-width: 140px; }
+
+@media (max-width: 640px) {
+  .admin-bib-table,
+  .admin-bib-table tbody,
+  .admin-bib-table td { display: block; }
+
+  .admin-bib-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+  }
+
+  .admin-bib-table tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 12px;
+    padding: 12px 0;
+  }
+
+  .admin-bib-table tbody tr:hover { background: none; }
+
+  .admin-bib-table td { padding: 0; text-align: left; }
+
+  .admin-bib-race {
+    grid-column: 1 / -1;
+    order: -2;
+    min-width: 0;
+  }
+
+  .admin-bib-range {
+    grid-column: 1 / -1;
+    order: -1;
+  }
+
+  .admin-bib-table td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 2px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+  }
+
+  /* The lookup takes the full width under the intro. */
+  .admin-bib-lookup { flex: 1 1 100%; }
+}
