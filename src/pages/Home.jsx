@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '../components/Button';
-import { Calendar, MapPin, Mountain, Users, ChevronDown, ChevronUp, Loader, Check, Clock, TrendingUp, Trophy } from 'lucide-react';
+import { Calendar, MapPin, Mountain, Users, ChevronDown, ChevronUp, Loader, Check, Clock, TrendingUp, Trophy, Gift } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 import Seo from '../components/Seo';
@@ -37,7 +37,7 @@ import { useAutoOffer } from '../utils/useOffer';
 import { CURRENT_EVENT } from '../utils/constants';
 import { formatHeroDate, buildCountdownTarget } from '../utils/dates';
 import { toNumber, toKm, describeDistanceRange, distanceLabels } from '../utils/distances';
-import { prizeForCategory, formatRupees } from '../utils/prizeMoney';
+import { prizeView, prizeAmounts, prizeNote, placeLabel, formatRupees } from '../utils/prizeMoney';
 
 // Used only when the DB is unreachable or holds no current event, so the
 // landing page degrades to the previous static content instead of blanking.
@@ -150,6 +150,8 @@ export default function Home() {
   const e = event;
   const countdownTarget = buildCountdownTarget(e.date, e.flag_off_time);
   const registrationOpen = e.registration_open !== false;
+  // Prize money from Admin -> Prizes; null when switched off or not set up.
+  const prizes = prizeView(e, categories);
 
   // The hero's distances fact, derived from the configured categories rather
   // than hardcoded, so adding a longer route updates the homepage. This used
@@ -303,9 +305,9 @@ export default function Home() {
       {/* "What makes it different". Renders nothing until a point is published. */}
       <Highlights items={blocks.usp} />
 
-      {/* Prize purse and per-distance prizes, leading into the categories.
-          Amounts live in utils/prizeMoney.js. */}
-      <PrizeMoney categories={categories} registrationOpen={registrationOpen} />
+      {/* Prize purse and per-category prizes, leading into the categories.
+          Set in Admin -> Prizes; renders nothing when switched off. */}
+      <PrizeMoney view={prizes} registrationOpen={registrationOpen} />
 
       {/* Categories */}
       <section id="categories" className="section section--alt">
@@ -339,8 +341,14 @@ export default function Home() {
                 // The price with the code the form will apply, so the card and
                 // the checkout show the same figure.
                 const deal = dealFor(offer?.quotes, cat.name, cat.price);
-                // Cash prizes for this distance, if any (21, 15 and 10 km).
-                const prize = prizeForCategory(cat);
+                // This category's prizes from Admin -> Prizes, if shown at all.
+                const prizeCash = prizes ? prizeAmounts(cat) : [];
+                const prizeExtra = prizes ? prizeNote(cat) : '';
+                // Under the amounts: the groups they are paid in, then any non-cash prize.
+                const prizeSub = prizeCash.length > 0
+                  ? [prizes.groups.length > 1 && `In each of the ${prizes.groups.length} groups`, prizeExtra]
+                      .filter(Boolean).join(' · ')
+                  : '';
 
                 return (
                   <motion.article
@@ -392,12 +400,16 @@ export default function Home() {
                         <div className="cat-card-price">{formatPrice(cat.price)}</div>
                       )}
 
-                      {prize && (
+                      {(prizeCash.length > 0 || prizeExtra) && (
                         <a href="#prizes" className="cat-card-prize">
-                          <Trophy size={15} aria-hidden="true" />
+                          {prizeCash.length > 0
+                            ? <Trophy size={15} aria-hidden="true" />
+                            : <Gift size={15} aria-hidden="true" />}
                           <span>
-                            Prize money: 1st {formatRupees(prize.first)} · 2nd {formatRupees(prize.second)}
-                            <small>per age &amp; gender group</small>
+                            {prizeCash.length > 0
+                              ? <>Prize money: {prizeCash.map((n, pi) => `${placeLabel(pi)} ${formatRupees(n)}`).join(' · ')}</>
+                              : prizeExtra}
+                            {prizeSub && <small>{prizeSub}</small>}
                           </span>
                         </a>
                       )}

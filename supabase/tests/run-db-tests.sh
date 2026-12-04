@@ -31,7 +31,9 @@ ADDED_COLUMNS="'events.featured_coupon_code', 'site_settings.category_badge', 's
   'coupons.next_discount_value', 'coupons.next_discount_from', 'events.featured_coupon_auto_apply',
   'stats_viewers.show_phone', 'stats_viewers.show_email', 'stats_viewers.show_emergency_contact',
   'stats_viewers.show_medical', 'stats_viewers.show_age_gender', 'stats_viewers.show_address_club',
-  'stats_viewers.updated_at', 'stats_viewers.updated_by'"
+  'stats_viewers.updated_at', 'stats_viewers.updated_by',
+  'events.prizes_visible', 'events.prize_purse', 'events.prize_tagline', 'events.prize_groups',
+  'event_categories.prize_amounts', 'event_categories.prize_note'"
 
 if [ -z "${PG_BIN:-}" ]; then
   if command -v pg_ctl >/dev/null 2>&1; then

@@ -14,7 +14,7 @@ import Seo from '../components/Seo';
 import { HeroImage } from '../components/HeroImage';
 import ErrorBoundary from '../components/ErrorBoundary';
 import { PrizeCards } from '../components/PrizeMoney';
-import { PRIZE_PURSE, formatRupees } from '../utils/prizeMoney';
+import { prizeView, formatRupees } from '../utils/prizeMoney';
 
 // Leaflet and the course maps are about 50 KB of gzipped JavaScript that only
 // this page needs, and only once a course is uploaded, so they load on demand.
@@ -123,6 +123,8 @@ export default function EventDetails() {
   const e = event;
   const [beforeTrail, trailWord, afterTrail] = splitOnTrail(eventHeading || e.name || 'Goda Epic Trail');
   const categories = dbCategories.length > 0 ? dbCategories : (e.categories || []);
+  // Prize money from Admin -> Prizes; null when switched off or not set up.
+  const prizes = prizeView(e, categories);
   const schedule = dbSchedule.length > 0 ? dbSchedule.map(s => ({ time: s.time, title: s.title, day: s.day_label })) : (e.schedule || []);
   const features = e.features || [];
   const mappedCategories = categories.filter(c => c.route_gpx);
@@ -207,14 +209,22 @@ export default function EventDetails() {
               </div>
             </div>
 
-            {/* Prize money: amounts live in utils/prizeMoney.js, shared with the homepage. */}
-            <h3 id="prize-money" style={{ marginBottom: '8px' }}>Prize Money</h3>
-            <p className="text-muted" style={{ marginBottom: '24px' }}>
-              Total prize purse <strong className="accent-text">{formatRupees(PRIZE_PURSE)}</strong>
-            </p>
-            <div style={{ marginBottom: '48px' }}>
-              <PrizeCards categories={categories} />
-            </div>
+            {/* Prize money from Admin -> Prizes, the same cards as the homepage. */}
+            {prizes && (
+              <>
+                <h3 id="prize-money" style={{ marginBottom: '8px' }}>Prize Money</h3>
+                {(prizes.purse || prizes.tagline) && (
+                  <p className="text-muted" style={{ marginBottom: '24px' }}>
+                    {prizes.purse && <>Total prize purse <strong className="accent-text">{formatRupees(prizes.purse)}</strong></>}
+                    {prizes.purse && prizes.tagline && ' · '}
+                    {prizes.tagline}
+                  </p>
+                )}
+                <div style={{ marginBottom: '48px' }}>
+                  <PrizeCards view={prizes} />
+                </div>
+              </>
+            )}
 
             {/* Course maps: one per category with a GPX file uploaded in
                 Admin → Categories. The placeholder stays until there is one. */}

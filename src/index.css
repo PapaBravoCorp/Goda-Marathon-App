@@ -2840,6 +2840,13 @@ a:focus-visible > .cta-attention::after {
   -webkit-text-fill-color: transparent;
 }
 
+.prize-purse--text {
+  font-size: clamp(2.5rem, 8vw, 4.5rem);
+}
+
+/* Keeps the gap under the heading when there is no tagline. */
+.prize-sub-spacer { height: 40px; }
+
 .prize-sub {
   margin: 0 0 48px;
   text-align: center;
@@ -2854,8 +2861,10 @@ a:focus-visible > .cta-attention::after {
 .prize-grid {
   display: grid;
   gap: 16px;
-  /* 200px keeps all three in one row in the Event Details column too. */
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  /* 200px keeps three in one row in the Event Details column too; 300px stops
+     one or two cards stretching across the page. */
+  grid-template-columns: repeat(auto-fit, minmax(200px, 300px));
+  justify-content: center;
   max-width: 1000px;
   margin: 0 auto;
 }
@@ -2944,6 +2953,21 @@ a:focus-visible > .cta-attention::after {
   color: var(--color-text-muted);
 }
 
+.prize-card-note {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  color: var(--color-text-soft);
+}
+
+.prize-card-per + .prize-card-note { margin-top: -10px; }
+
+.prize-card-note svg {
+  flex-shrink: 0;
+  color: var(--color-primary-text);
+}
+
 .prize-card-total {
   display: flex;
   align-items: baseline;
@@ -3022,6 +3046,7 @@ a:focus-visible > .cta-attention::after {
 }
 
 @media (max-width: 767px) {
+  .prize-grid { grid-template-columns: 1fr; }
   .prize-sub { margin-bottom: 32px; }
   .prize-cta { flex-direction: column; }
   .prize-cta a { display: block; }

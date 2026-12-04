@@ -4,79 +4,104 @@ import { motion } from 'framer-motion';
 import { Trophy, Medal, Gift } from 'lucide-react';
 import { Button } from './Button';
 import {
-  PRIZE_PURSE, PRIZE_GROUPS, DISTANCE_PRIZES, HAMPER_DISTANCES,
-  categoryForKm, distanceTotal, formatRupees,
+  prizeAmounts, prizeNote, placeLabel, nameWithoutDistance, distanceHeading, formatRupees,
 } from '../utils/prizeMoney';
 
-/** "21 Km Goda Mahayatra" -> "Goda Mahayatra": the card already shows the distance. */
-function withoutDistance(name) {
-  return String(name || '').replace(/^\s*[\d.]+\s*(km|k)\b[\s:–-]*/i, '').trim();
-}
-
-/** "Kumbh Challenge (3K)", or the poster's own label when no category matches. */
-function hamperLabel(categories, { km, tag }) {
-  const name = withoutDistance(categoryForKm(categories, km)?.name);
-  return name ? `${name} (${km}K)` : tag;
-}
-
 /**
- * One card per prize distance, the four age/gender groups each amount is paid
- * in, and the gift-hamper note for the short distances. Used on the homepage
- * band and on the Event Details page. Amounts live in utils/prizeMoney.js.
+ * One card per category with cash prizes, the groups each prize is paid in,
+ * and a line per non-cash prize. Takes prizeView()'s result, so the homepage,
+ * Event Details and the admin preview all draw the same thing. Set in
+ * Admin -> Prizes.
  */
-export function PrizeCards({ categories }) {
-  const hampers = HAMPER_DISTANCES.map(h => hamperLabel(categories, h));
+export function PrizeCards({ view }) {
+  const { cash, groups, notes } = view;
+  const perGroup = Math.max(1, groups.length);
 
   return (
     <div className="prize-body">
-      <div className="prize-grid">
-        {DISTANCE_PRIZES.map(prize => {
-          const name = withoutDistance(categoryForKm(categories, prize.km)?.name) || prize.tag;
-          return (
-            <article key={prize.km} className="prize-card">
-              <header className="prize-card-head">
-                <span className="prize-card-distance">{prize.km} KM</span>
-                <span className="prize-card-name">{name}</span>
-              </header>
-              <dl className="prize-card-rows">
-                <div className="prize-row is-first">
-                  <dt><Trophy size={18} aria-hidden="true" /> 1st</dt>
-                  <dd>{formatRupees(prize.first)}</dd>
-                </div>
-                <div className="prize-row">
-                  <dt><Medal size={18} aria-hidden="true" /> 2nd</dt>
-                  <dd>{formatRupees(prize.second)}</dd>
-                </div>
-              </dl>
-              <p className="prize-card-per">In each of the {PRIZE_GROUPS.length} groups</p>
-              <footer className="prize-card-total">
-                <span>Total</span>
-                <strong>{formatRupees(distanceTotal(prize))}</strong>
-              </footer>
-            </article>
-          );
-        })}
-      </div>
+      {cash.length > 0 && (
+        <div className="prize-grid">
+          {cash.map(cat => {
+            const amounts = prizeAmounts(cat);
+            const total = amounts.reduce((sum, n) => sum + n, 0) * perGroup;
+            const note = prizeNote(cat);
+            return (
+              <article key={cat.id || cat.name} className="prize-card">
+                <header className="prize-card-head">
+                  <span className="prize-card-distance">{distanceHeading(cat)}</span>
+                  <span className="prize-card-name">{nameWithoutDistance(cat.name) || cat.name}</span>
+                </header>
+                <dl className="prize-card-rows">
+                  {amounts.map((amount, i) => (
+                    <div key={i} className={`prize-row${i === 0 ? ' is-first' : ''}`}>
+                      <dt>
+                        {i === 0 ? <Trophy size={18} aria-hidden="true" /> : <Medal size={18} aria-hidden="true" />}
+                        {' '}{placeLabel(i)}
+                      </dt>
+                      <dd>{formatRupees(amount)}</dd>
+                    </div>
+                  ))}
+                </dl>
+                {groups.length > 1 && <p className="prize-card-per">In each of the {groups.length} groups</p>}
+                {note && (
+                  <p className="prize-card-per prize-card-note">
+                    <Gift size={14} aria-hidden="true" />{note}
+                  </p>
+                )}
+                {/* One place in one group: the total would only repeat the 1st prize. */}
+                {total !== amounts[0] && (
+                  <footer className="prize-card-total">
+                    <span>Total</span>
+                    <strong>{formatRupees(total)}</strong>
+                  </footer>
+                )}
+              </article>
+            );
+          })}
+        </div>
+      )}
 
-      <div className="prize-groups">
-        <span className="prize-groups-label">Prizes paid in every group</span>
-        <ul>
-          {PRIZE_GROUPS.map(group => <li key={group}>{group}</li>)}
-        </ul>
-      </div>
+      {cash.length > 0 && groups.length > 0 && (
+        <div className="prize-groups">
+          <span className="prize-groups-label">
+            {groups.length > 1 ? 'Prizes paid in every group' : 'Prize group'}
+          </span>
+          <ul>
+            {groups.map(group => <li key={group}>{group}</li>)}
+          </ul>
+        </div>
+      )}
 
-      <p className="prize-hampers">
-        <Gift size={18} aria-hidden="true" />{hampers.join(' and ')}: gift hampers
-      </p>
+      {notes.map(({ note, label }) => (
+        <p key={note} className="prize-hampers">
+          <Gift size={18} aria-hidden="true" />{label}: {note}
+        </p>
+      ))}
     </div>
+  );
+}
+
+/** The purse as the band's heading, or a plain "Prize Money" when it is hidden. */
+export function PrizeHeading({ view, id }) {
+  return view.purse ? (
+    <h2 id={id} className="prize-head">
+      <span className="prize-eyebrow">Total prize purse</span>
+      <span className="prize-purse">{formatRupees(view.purse)}</span>
+    </h2>
+  ) : (
+    <h2 id={id} className="prize-head">
+      <span className="prize-purse prize-purse--text">Prize Money</span>
+    </h2>
   );
 }
 
 /**
  * The homepage's prize money band, straight before the categories so the
- * purse leads into "choose your distance". Linkable as /#prizes.
+ * purse leads into "choose your distance". Linkable as /#prizes. Renders
+ * nothing when prizeView() found nothing to show.
  */
-export function PrizeMoney({ categories, registrationOpen }) {
+export function PrizeMoney({ view, registrationOpen }) {
+  if (!view) return null;
   return (
     <section id="prizes" className="section prize-section" data-theme="dark" aria-labelledby="prize-heading">
       <div className="container">
@@ -86,13 +111,12 @@ export function PrizeMoney({ categories, registrationOpen }) {
           viewport={{ once: true }}
           transition={{ duration: 0.6 }}
         >
-          <h2 id="prize-heading" className="prize-head">
-            <span className="prize-eyebrow">Total prize purse</span>
-            <span className="prize-purse">{formatRupees(PRIZE_PURSE)}</span>
-          </h2>
-          <p className="prize-sub">Up for grabs. Are you in?</p>
+          <PrizeHeading view={view} id="prize-heading" />
+          {view.tagline
+            ? <p className="prize-sub">{view.tagline}</p>
+            : <div className="prize-sub-spacer" aria-hidden="true" />}
 
-          <PrizeCards categories={categories} />
+          <PrizeCards view={view} />
 
           <div className="prize-cta">
             {registrationOpen && (
