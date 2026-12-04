@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '../components/Button';
-import { Calendar, MapPin, Mountain, Users, ChevronDown, ChevronUp, Loader, Check, Clock, TrendingUp } from 'lucide-react';
+import { Calendar, MapPin, Mountain, Users, ChevronDown, ChevronUp, Loader, Check, Clock, TrendingUp, Trophy } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 import Seo from '../components/Seo';
@@ -18,6 +18,7 @@ import { Highlights } from '../components/Highlights';
 import { FirstTimerGuide } from '../components/FirstTimerGuide';
 import { FeaturedGuests } from '../components/FeaturedGuests';
 import { PromoVideos } from '../components/PromoVideos';
+import { PrizeMoney } from '../components/PrizeMoney';
 
 import { getCurrentEvent } from '../utils/services/events';
 import { getEventCategories } from '../utils/services/categories';
@@ -36,6 +37,7 @@ import { useAutoOffer } from '../utils/useOffer';
 import { CURRENT_EVENT } from '../utils/constants';
 import { formatHeroDate, buildCountdownTarget } from '../utils/dates';
 import { toNumber, toKm, describeDistanceRange, distanceLabels } from '../utils/distances';
+import { prizeForCategory, formatRupees } from '../utils/prizeMoney';
 
 // Used only when the DB is unreachable or holds no current event, so the
 // landing page degrades to the previous static content instead of blanking.
@@ -301,6 +303,10 @@ export default function Home() {
       {/* "What makes it different". Renders nothing until a point is published. */}
       <Highlights items={blocks.usp} />
 
+      {/* Prize purse and per-distance prizes, leading into the categories.
+          Amounts live in utils/prizeMoney.js. */}
+      <PrizeMoney categories={categories} registrationOpen={registrationOpen} />
+
       {/* Categories */}
       <section id="categories" className="section section--alt">
         <div className="container">
@@ -333,6 +339,8 @@ export default function Home() {
                 // The price with the code the form will apply, so the card and
                 // the checkout show the same figure.
                 const deal = dealFor(offer?.quotes, cat.name, cat.price);
+                // Cash prizes for this distance, if any (21, 15 and 10 km).
+                const prize = prizeForCategory(cat);
 
                 return (
                   <motion.article
@@ -382,6 +390,16 @@ export default function Home() {
                         </div>
                       ) : (
                         <div className="cat-card-price">{formatPrice(cat.price)}</div>
+                      )}
+
+                      {prize && (
+                        <a href="#prizes" className="cat-card-prize">
+                          <Trophy size={15} aria-hidden="true" />
+                          <span>
+                            Prize money: 1st {formatRupees(prize.first)} · 2nd {formatRupees(prize.second)}
+                            <small>per age &amp; gender group</small>
+                          </span>
+                        </a>
                       )}
 
                       {perks.length > 0 && (
