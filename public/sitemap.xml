@@ -36,6 +36,12 @@
     <priority>0.6</priority>
   </url>
   <url>
+    <loc>https://godavariexpedition.in/about</loc>
+    <lastmod>2026-12-03</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
     <loc>https://godavariexpedition.in/contact</loc>
     <lastmod>2026-09-21</lastmod>
     <changefreq>yearly</changefreq>
