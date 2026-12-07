@@ -112,6 +112,7 @@ Apply them **in order** in the Supabase SQL editor, or with
 | `0031_viewer_field_access.sql` | **Admin → Team**: what each view-only login sees in the Runners tab, set per person with six switches (phone, email, emergency contact, blood group & medical, age & gender, address & club). All off by default; enforced in the database by `list_runners()`, so a switched-off detail never reaches the browser. Also marks a cancelled or pending attempt by a runner who paid in another entry (same name + same email or phone). Replaces the `list_runners()` applied live on 7 Nov from branch `claude/funny-lovelace-9f4mrv` (full phone for every viewer). Changes nothing else. Rollback: `supabase/rollbacks/0031_viewer_field_access.down.sql` |
 | `0032_prize_money.sql` | **Admin → Prizes**: the prize money on the homepage band, the category cards and Event Details, edited without code changes. Per edition (`events`): show/hide, the headline purse (empty adds up the cash prizes), the tagline and the groups each prize is paid in. Per category (`event_categories`): cash for 1st–5th place and a non-cash note such as "Gift hampers". The first run fills the current edition in with the Sakal x G5 poster's prizes; a re-run never overwrites them. Run before deploying the matching frontend, which hides prize money until it runs. Rollback: `supabase/rollbacks/0032_prize_money.down.sql` |
 | `0033_fast_registration_log.sql` | Already live (7 Dec). Fixes **Admin → Activity** failing with "canceling statement due to statement timeout": `admin_registration_log()` checked each log row against every entry one at a time (10.5 s at 682 rows, limit 8 s). It now matches all rows in one pass (0.07 s), with the same rules and the same output. Replaces `admin_registration_log()` only. Rollback: `supabase/rollbacks/0033_fast_registration_log.down.sql` |
+| `0034_site_health.sql` | Already live (7 Dec, 22:13 IST). **Admin → Health** and the five-minute health checks (see *Health checks* below): `site_errors` + `log_site_error()` (public, rate-limited, never raises) for errors in visitors' browsers; `health_settings`, `health_runs`, `health_checks`, `health_state`, `health_alerts`; `health_db_checks()`, `record_health_run()`, `health_invoke()` and `health_watchdog()`, scheduled with pg_cron. Also **Admin → Activity**: each row now says what entry the person has (`live_entry_status` PAID / PENDING, `live_entry_due_at`, `live_entry_bib`; a paid entry is preferred), where "Has an entry now" also covered unpaid reservations. Deploy the edge function `health-check` with it. Rollback: `supabase/rollbacks/0034_site_health.down.sql` |
 
 0009 is not optional. 0006 removed the old permissive policies by name, which
 missed allow-all policies that had been created outside these migrations. It
@@ -453,6 +454,99 @@ toggle on. Test and live mode have separate keys and separate webhooks.
   through is still confirmed by the webhook. If social traffic shows drop-off
   at the payment step, the next improvement is Razorpay's redirect mode
   (`callback_url`), which is not built yet.
+
+---
+
+## Health checks and error reporting
+
+Asked for after 7 Dec, when Supabase restricted the project for five hours
+(the free plan's cached egress was used up), nobody knew until runners said so
+on WhatsApp, and the site meanwhile showed an old "Aug 9" template as if it
+were the race date. Migration 0034 and the `health-check` edge function.
+
+### What is checked, every five minutes
+
+pg_cron calls `health_invoke()`, which calls `health-check` through pg_net
+with the token in `health_settings`. The function walks the runner's path with
+the public anon key, as a browser does, then adds the database's own checks
+(`health_db_checks()`):
+
+| Stage | Checks |
+| --- | --- |
+| Website | homepage HTML and its JavaScript bundle; the address with/without `www`, `/register`, `/event` |
+| Race info | the current event, categories, prices, schedule and site settings reach visitors; registration open |
+| Photos & course maps | the hero photo/video and every GPX file (HEAD requests: no download, no egress) |
+| Discount code | the code shown on the site (`featured_coupon_code`) still applies |
+| Registration form | `create_registration` for every category and `create_group_registration`, each with a form the database refuses at its first field check (nothing is written); places left; the duplicate check |
+| Payment | `razorpay-order`, `razorpay-verify`, `razorpay-webhook` answer and check signatures; the Razorpay keys work and are live; **every payment Razorpay captured in the last six hours settled its entry**; lapsed reservations are released; refunds owed; people opening checkout but nobody paying (7 AM–11 PM) |
+| Confirmation | paid entries have a bib; recorded payments marked their entries paid |
+| Emails | nothing stuck in the outbox; failures; the sending domain is verified (skipped with a sending-only key) |
+| Background jobs | the pg_cron jobs exist and their latest run succeeded |
+| Visitor errors | visitors getting 402/5xx from the database; a new kind of error |
+| Registration attempts | failed submits in the last 15 minutes that are the site's fault, with names and phones |
+| Admin login | Supabase Auth answers |
+
+Late arrivals are left out of "visitor errors" and "registration attempts": a
+phone that could not reach the site sends its reports on the next visit, and
+those describe the past, not now.
+
+### Alerts
+
+Emailed through Resend from `MAIL_FROM`'s address, to `health_settings.alert_emails`
+(empty = every admin), set in **Admin → Health**:
+
+- a problem when it starts: at once for anything that stops registrations or
+  payments, after two runs in a row (10 minutes) for the rest;
+- a reminder every hour while a failing check stays failing;
+- an all-clear once it has passed twice in a row (so a flapping check is one email).
+
+**Pause** in Admin → Health (1 h or 8 h; at most 7 days). Checks keep running and
+anything still wrong when the pause ends is emailed then.
+
+**The watchdog.** If the checks cannot run at all -- the function unreachable
+because Supabase restricted the project, as on 7 Dec -- nothing above can
+email. `health_watchdog()` runs inside Postgres two minutes after each check,
+reads what pg_net got back, and emails straight from the database through
+Resend: at once on a 402 ("Supabase has restricted the project"), otherwise
+when no run has finished for 11 minutes. It uses a copy of `RESEND_API_KEY`
+that the function keeps in Vault (`health_alert_resend_key`).
+
+### Errors from visitors' browsers
+
+`src/utils/services/siteErrors.js`, started first thing in `main.jsx`, reports
+uncaught errors, unhandled rejections, React crashes (`ErrorBoundary`), our own
+scripts/stylesheets/photos failing to load, and every Supabase request that
+gets 402, 5xx or no answer (a wrapper around the client's `fetch` in
+`supabaseClient.js`). Same error from the same browser within 10 minutes is one
+row with a count; at most 30 reports per page load. Reports that cannot be sent
+wait in the browser and go out on the next visit with the time they happened.
+**Admin → Health → Errors visitors hit** groups them with stack, page, device
+and site version.
+
+A tab left open across a deploy asks for code files that no longer exist; the
+page now reloads itself once instead of showing "Something went wrong".
+
+Home and Event Details no longer fall back to hardcoded race details when the
+database cannot be reached: they say the details did not load (with Try again)
+and report it.
+
+### Deploying
+
+```bash
+npm run supabase -- functions deploy health-check --no-verify-jwt
+```
+
+Then apply 0034. No new secrets: it uses `RESEND_API_KEY`, `MAIL_FROM` and the
+Razorpay keys the other functions already have. Run once by hand and check:
+
+```sql
+select public.health_invoke('manual');
+-- 20 seconds later:
+select stage, label, status, detail from public.health_state order by public._health_stage_rank(stage), rank;
+```
+
+To stop it: `select cron.unschedule('goda-health-check'); select cron.unschedule('goda-health-watchdog');`
+(or switch `health_settings.enabled` off).
 
 ---
 

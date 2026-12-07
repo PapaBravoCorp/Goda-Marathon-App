@@ -1,4 +1,5 @@
 import { supabase } from '../supabaseClient';
+import { browserClientId } from '../clientId';
 
 /**
  * The registration activity log (migration 0025).
@@ -19,30 +20,11 @@ import { supabase } from '../supabaseClient';
  */
 
 const QUEUE_KEY = 'goda-registration-log-queue';
-const CLIENT_KEY = 'goda-client-id';
 const MAX_QUEUED = 25;
 const MAX_QUEUE_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
-const randomId = () => {
-  try {
-    if (crypto?.randomUUID) return crypto.randomUUID();
-  } catch { /* fall through */ }
-  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
-};
-
 /** A random id kept in this browser, so one person's attempts read together. */
-const clientId = () => {
-  try {
-    let id = localStorage.getItem(CLIENT_KEY);
-    if (!id) {
-      id = randomId();
-      localStorage.setItem(CLIENT_KEY, id);
-    }
-    return id;
-  } catch {
-    return null;
-  }
-};
+const clientId = browserClientId;
 
 const readQueue = () => {
   try {
@@ -214,7 +196,9 @@ export const paymentLogFields = (outcome = {}) => {
 
 /**
  * One page of the log, newest first: `{ total, rows, summary }`. Each row
- * carries `has_live_entry` -- whether that email holds a live entry now.
+ * carries `has_live_entry` -- whether that person holds a live entry now --
+ * and, from 0034, what it is: `live_entry_status` (PAID, PENDING),
+ * `live_entry_due_at` (when an unpaid reservation lapses), `live_entry_bib`.
  * Admin session required.
  */
 export const getRegistrationLog = async (eventId, {

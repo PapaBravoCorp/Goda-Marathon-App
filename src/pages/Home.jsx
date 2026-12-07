@@ -19,8 +19,10 @@ import { FirstTimerGuide } from '../components/FirstTimerGuide';
 import { FeaturedGuests } from '../components/FeaturedGuests';
 import { PromoVideos } from '../components/PromoVideos';
 import { PrizeMoney } from '../components/PrizeMoney';
+import DataLoadNotice from '../components/DataLoadNotice';
 
 import { getCurrentEvent } from '../utils/services/events';
+import { reportSiteError } from '../utils/services/siteErrors';
 import { getEventCategories } from '../utils/services/categories';
 import { getPublishedSponsors } from '../utils/services/sponsors';
 import { getPublishedPastEvents } from '../utils/services/pastEvents';
@@ -40,12 +42,15 @@ import { toNumber, toKm, describeDistanceRange, distanceLabels } from '../utils/
 import { prizeView, prizeAmounts, prizeNote, placeLabel, formatRupees } from '../utils/prizeMoney';
 
 // Used only when the DB is unreachable or holds no current event, so the
-// landing page degrades to the previous static content instead of blanking.
+// landing page keeps its look instead of blanking. Nothing in it can go stale:
+// no date, times or prices. It used to carry an old template's "Aug 9", which
+// visitors saw as the race date during the 7 Dec outage; the page now says the
+// details did not load (DataLoadNotice) and reports it (Admin -> Health).
 const FALLBACK_EVENT = {
   name: CURRENT_EVENT.name,
   edition: '3rd',
-  date: '2026-08-09',
-  flag_off_time: '06:45 AM',
+  date: null,
+  flag_off_time: null,
   location: 'Girnare, Nashik',
   hero_image: '/images/trail_hero.png',
   hero_headline: DEFAULT_HERO_HEADLINE,
@@ -72,6 +77,7 @@ export default function Home() {
   const [guests, setGuests] = useState([]);
   const [promoVideos, setPromoVideos] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   // Hero logo, Register Now effect, distances, the videos and guests bands: Admin -> Website.
   const branding = resolveSiteBranding(useSiteSettings());
   // The code the registration form applies unasked (a link's, or the event's
@@ -104,13 +110,21 @@ export default function Home() {
         const data = await getCurrentEvent();
         if (cancelled) return;
         setEvent(data || FALLBACK_EVENT);
+        if (!data) {
+          setLoadFailed(true);
+          reportSiteError({ kind: 'data', message: 'Homepage: the race details did not load (no current event returned)' });
+        }
 
         if (data?.id) {
           const cats = await getEventCategories(data.id, data.id);
           if (!cancelled) setCategories(cats);
         }
-      } catch {
-        if (!cancelled) setEvent(FALLBACK_EVENT);
+      } catch (err) {
+        if (!cancelled) {
+          setEvent(FALLBACK_EVENT);
+          setLoadFailed(true);
+          reportSiteError({ kind: 'data', message: `Homepage: the race details did not load: ${err?.message || err}`, stack: err?.stack });
+        }
       }
 
       const [sponsorRows, editionRows, blockGroups, guestRows, videoRows] = await Promise.all([
@@ -194,6 +208,7 @@ export default function Home() {
 
   return (
     <div>
+      {loadFailed && <DataLoadNotice />}
       <Seo
         title={null}
         description={
@@ -261,7 +276,7 @@ export default function Home() {
               <div className="flex items-center justify-center gap-sm text-primary mb-sm">
                 <Calendar size={24} /> <span style={{ fontWeight: 600 }}>Date</span>
               </div>
-              <p style={{ fontWeight: 800, fontSize: '1.2rem', margin: 0 }}>{formatHeroDate(e.date) || 'To be announced'}</p>
+              <p style={{ fontWeight: 800, fontSize: '1.2rem', margin: 0 }}>{formatHeroDate(e.date) || (loadFailed ? '—' : 'To be announced')}</p>
               {countdownTarget && <CountdownTimer targetDate={countdownTarget} />}
             </div>
             <div className="hidden md:block" style={{ width: '1px', alignSelf: 'stretch', background: 'rgba(var(--color-fg-rgb), 0.1)' }}></div>
