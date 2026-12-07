@@ -15,41 +15,32 @@ import { HeroImage } from '../components/HeroImage';
 import ErrorBoundary from '../components/ErrorBoundary';
 import { PrizeCards } from '../components/PrizeMoney';
 import { prizeView, formatRupees } from '../utils/prizeMoney';
+import { reportSiteError } from '../utils/services/siteErrors';
+import DataLoadNotice from '../components/DataLoadNotice';
 
 // Leaflet and the course maps are about 50 KB of gzipped JavaScript that only
 // this page needs, and only once a course is uploaded, so they load on demand.
 const CourseMaps = lazy(() => import('../components/CourseMaps'));
 
-// Hardcoded fallback if DB fetch fails
+// Shown when the database cannot be reached or has no current event, so the
+// page keeps its heading and venue. Nothing in it can go stale: no date,
+// times, categories, schedule or prices. It used to carry an old template
+// (race day "Aug 9", a 2 km race, an August expo), which visitors saw as fact
+// during the 7 Dec outage. The page now says the details did not load
+// (DataLoadNotice) and reports it to Admin -> Health.
 const FALLBACK_EVENT = {
   name: 'GODA Epic Trail Run 2026',
   edition: '3rd',
-  date: '2026-08-09',
-  flag_off_time: '06:45 AM',
+  date: null,
+  flag_off_time: null,
   location: 'Girnare, Nashik',
   venue: 'Palmstays, Nagalwadi, Girnare, Nashik',
   hero_image: '/images/trail_hero.png',
-  description: 'Join us on the 20th December 2026 for the 3rd Edition of Goda Trail Run, hosted in the scenic Gangapur Backwaters, Nashik.',
+  description: 'The 3rd edition of the Goda Trail Run, in the scenic Gangapur Backwaters, Nashik.',
   registration_open: true,
-  categories: [
-    { name: '2km Trail', distance: '2km', elevation: '0m', price: 299, status: 'Open', flag_off: '07:15 AM' },
-    { name: '5km Trail', distance: '5km', elevation: '0m', price: 499, status: 'Open', flag_off: '07:10 AM' },
-    { name: '10km Trail', distance: '10km', elevation: '100m', price: 799, status: 'Open', flag_off: '07:00 AM' },
-    { name: '15km Trail', distance: '15km', elevation: '300m', price: 1299, status: 'Open', flag_off: '06:45 AM' },
-  ],
-  schedule: [
-    { time: '06:00 AM', title: 'Event Assembly & Warm-up', day: 'Sunday, Aug 9 (Race Day)' },
-    { time: '06:45 AM', title: '15km Category Starts', day: 'Flag-Off Timings' },
-    { time: '07:00 AM', title: '10km Category Starts' },
-    { time: '07:10 AM', title: '5km Category Starts' },
-    { time: '07:15 AM', title: '2km Category Starts' },
-    { time: '12:00 PM Onward', title: 'Award Ceremony & Refreshments', day: 'Post-Race' },
-  ],
-  features: [
-    { title: 'Bib Expo & Kit Collection', description: 'Venue: Decathlon Nashik, Mumbai-Nashik Expressway, Off Vilholi, Opposite Jain Temple.\nAug 7: 12:00 PM – 08:00 PM\nAug 8: 12:00 PM – 05:00 PM', type: 'highlight' },
-    { title: 'Registration Privileges', description: 'Bib number with timing chip, Marathon T-shirt, Finisher Medal & Certificate, Post-race Refreshments, Emergency Medical Services, Physiotherapists & Mountain Rescue.' },
-    { title: 'Aid-Stations', description: 'Well-stocked aid stations at designated km points with drinking water, electrolyte drinks, glucose biscuits, fruits, and primary first aid. Please plan to run with at least 500 ml of water.' },
-  ]
+  categories: [],
+  schedule: [],
+  features: [],
 };
 
 function formatEventDate(dateStr) {
@@ -77,6 +68,7 @@ export default function EventDetails() {
   const [dbCategories, setDbCategories] = useState([]);
   const [dbSchedule, setDbSchedule] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   // The page heading can be set apart from the event name in Admin -> Website.
   const { eventHeading } = resolveSiteBranding(useSiteSettings());
   // The code the registration form applies unasked, priced per category.
@@ -95,6 +87,10 @@ export default function EventDetails() {
       const data = await getCurrentEvent();
       const ev = data || FALLBACK_EVENT;
       setEvent(ev);
+      if (!data) {
+        setLoadFailed(true);
+        reportSiteError({ kind: 'data', message: 'Event Details: the race details did not load (no current event returned)' });
+      }
       // Use event UUID for new table queries
       if (data?.id) {
         const [cats, sched] = await Promise.all([
@@ -104,8 +100,10 @@ export default function EventDetails() {
         setDbCategories(cats);
         setDbSchedule(sched);
       }
-    } catch {
+    } catch (err) {
       setEvent(FALLBACK_EVENT);
+      setLoadFailed(true);
+      reportSiteError({ kind: 'data', message: `Event Details: the race details did not load: ${err?.message || err}`, stack: err?.stack });
     } finally {
       await settingsRequest;
       setIsLoading(false);
@@ -169,6 +167,13 @@ export default function EventDetails() {
         </div>
       </div>
 
+      {/* Nothing below makes sense without the race's own details: say so
+          rather than show empty or stale information. */}
+      {loadFailed ? (
+        <section className="section">
+          <DataLoadNotice />
+        </section>
+      ) : (
       <section className="section">
         <div className="container event-layout">
           {/* Main Content */}
@@ -196,7 +201,7 @@ export default function EventDetails() {
                   <Clock className="text-primary mt-1" />
                   <div>
                     <h4>Flag-Off</h4>
-                    <p className="text-muted">Starts at {e.flag_off_time || '06:45 AM'}</p>
+                    <p className="text-muted">{e.flag_off_time ? `Starts at ${e.flag_off_time}` : 'To be announced'}</p>
                   </div>
                 </div>
                 <div className="flex items-start gap-sm">
@@ -379,6 +384,7 @@ export default function EventDetails() {
           </div>
         </div>
       </section>
+      )}
     </div>
   );
 }

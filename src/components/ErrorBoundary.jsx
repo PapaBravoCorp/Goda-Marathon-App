@@ -1,5 +1,6 @@
 import React from 'react';
 import { AlertTriangle, RefreshCw, Home } from 'lucide-react';
+import { reportSiteError, isChunkError, reloadOnceForNewVersion } from '../utils/services/siteErrors';
 
 /**
  * Catch a render-time crash and show something a visitor can act on.
@@ -26,10 +27,25 @@ export default class ErrorBoundary extends React.Component {
   }
 
   componentDidCatch(error, info) {
-    // Kept as console output rather than sent anywhere: this project has no
-    // error-reporting service wired up, and inventing one silently would be
-    // worse than the organisers knowing they need to add it.
     console.error('Unhandled error in React tree:', error, info?.componentStack);
+
+    // A tab left open across a deploy asks for code files that are gone.
+    // Reloading once fetches the new version; anything else is a real crash,
+    // reported to Admin -> Health (migration 0034).
+    if (isChunkError(error)) {
+      reportSiteError({ kind: 'chunk', message: error?.message, stack: error?.stack });
+      reloadOnceForNewVersion();
+      return;
+    }
+    reportSiteError({
+      kind: 'react',
+      message: error?.message || String(error),
+      stack: error?.stack,
+      context: {
+        componentStack: info?.componentStack ? String(info.componentStack).slice(0, 1500) : undefined,
+        contained: this.props.fallback !== undefined,
+      },
+    });
   }
 
   handleReload = () => {
