@@ -22,7 +22,7 @@ const TABLE_NAME = 'registrations';
  */
 export const getRegistrations = async (eventSlug, options = {}) => {
   try {
-    const { page, pageSize = 50, search, category, status } = options;
+    const { page, pageSize = 50, search, category, status, channel } = options;
     const usePagination = page !== undefined && page !== null;
 
     let query = supabase
@@ -47,6 +47,8 @@ export const getRegistrations = async (eventSlug, options = {}) => {
     }
     if (category) query = query.eq('category', category);
     if (status) query = query.eq('payment_status', status);
+    // WEBSITE / OFFLINE (migration 0036).
+    if (channel) query = query.eq('entry_channel', channel);
 
     if (usePagination) {
       const from = page * pageSize;
@@ -304,11 +306,41 @@ export const getStats = async (eventSlug = null) => {
       paidCount: (paid.data || []).length,
       pendingCount: pending.count || 0,
       revenue,
+      offline: await getOfflineTotals(eventSlug),
     };
   } catch (error) {
     console.error('Error fetching stats', error);
     return { totalRegistrations: 0, paidCount: 0, pendingCount: 0, revenue: 0 };
   }
+};
+
+/**
+ * Paid entries tagged OFFLINE (migration 0036): money that did not come
+ * through Razorpay, so it is not in Razorpay's settlements. Kept apart from
+ * getStats' own queries so a database without 0036 still shows the rest;
+ * null then, and the header leaves the line out.
+ */
+const getOfflineTotals = async (eventSlug) => {
+  let query = supabase
+    .from(TABLE_NAME)
+    .select('price')
+    .eq('payment_status', 'PAID')
+    .eq('entry_channel', 'OFFLINE');
+  if (eventSlug) query = query.eq('event_id', eventSlug);
+
+  const { data, error } = await query;
+  if (error) return null;
+  return {
+    count: data.length,
+    revenue: data.reduce((sum, r) => sum + (parseFloat(r.price) || 0), 0),
+  };
+};
+
+/** How an entry was paid, in words. Empty on a database without 0036. */
+export const channelLabel = (row) => {
+  if (row?.entry_channel === 'OFFLINE') return 'Offline';
+  if (row?.entry_channel === 'WEBSITE') return 'Website';
+  return '';
 };
 
 export const exportToCSV = async (eventSlug) => {
@@ -336,7 +368,7 @@ export const exportToCSV = async (eventSlug) => {
     'Medical Condition', 'Allergies',
     'City', 'State', 'Pincode', 'Club',
     'Group', 'Coupon', 'List Price', 'Discount', 'Payable',
-    'Payment Status', 'Payment ID', 'Paid At', 'Cancelled Reason',
+    'Payment Status', 'Paid Via', 'Payment ID', 'Paid At', 'Cancelled Reason',
     'Finish Status', 'Finish Time',
     'Waivers Accepted', 'Registered At',
   ];
@@ -375,6 +407,9 @@ export const exportToCSV = async (eventSlug) => {
     cell(r.discount_amount ?? 0),
     cell(r.price),
     cell(r.payment_status),
+    // Website = Razorpay (or a code that made it free); Offline = paid to the
+    // organisers some other way, so it is not in Razorpay's settlements.
+    cell(channelLabel(r)),
     // Razorpay's pay_... id, for matching a row against a settlement report.
     cell(r.payment_ref),
     cell(r.paid_at ? new Date(r.paid_at).toLocaleString('en-IN') : ''),

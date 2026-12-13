@@ -437,6 +437,27 @@
   color: var(--color-accent);
 }
 
+/* Paid outside the website (migration 0036). Blue, so it reads apart from
+   paid (green), pending (accent) and cancelled (red). */
+.admin-badge-offline {
+  background: rgba(59, 130, 246, 0.14);
+  color: #3b82f6;
+  border: 1px solid rgba(59, 130, 246, 0.35);
+}
+
+.admin-status-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.admin-group-code .admin-badge-offline {
+  margin-left: 8px;
+  vertical-align: middle;
+  font-family: var(--font-family);
+}
+
 /* ========================================
    Mobile Card View
    ======================================== */

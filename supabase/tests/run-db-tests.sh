@@ -30,7 +30,8 @@ ADDED_FUNCTIONS="'can_view_stats', 'get_reg_stats', 'list_registrations_basic', 
   'log_site_error', 'admin_site_errors', '_site_error_fingerprint',
   'health_db_checks', 'record_health_run', 'health_record_alert', 'health_sync_settings',
   'health_invoke', 'health_watchdog', 'admin_health_status', 'admin_run_health_check',
-  'admin_update_health_settings', '_health_check', '_health_stage_rank', '_health_recipients', '_ist'"
+  'admin_update_health_settings', '_health_check', '_health_stage_rank', '_health_recipients', '_ist',
+  '_tag_offline_payment'"
 # Columns the reversible migrations add to existing tables, as table.column.
 ADDED_COLUMNS="'events.featured_coupon_code', 'site_settings.category_badge', 'site_settings.category_badge_text',
   'coupons.next_discount_value', 'coupons.next_discount_from', 'events.featured_coupon_auto_apply',
@@ -38,7 +39,8 @@ ADDED_COLUMNS="'events.featured_coupon_code', 'site_settings.category_badge', 's
   'stats_viewers.show_medical', 'stats_viewers.show_age_gender', 'stats_viewers.show_address_club',
   'stats_viewers.updated_at', 'stats_viewers.updated_by',
   'events.prizes_visible', 'events.prize_purse', 'events.prize_tagline', 'events.prize_groups',
-  'event_categories.prize_amounts', 'event_categories.prize_note'"
+  'event_categories.prize_amounts', 'event_categories.prize_note',
+  'registrations.entry_channel', 'registration_groups.entry_channel'"
 
 if [ -z "${PG_BIN:-}" ]; then
   if command -v pg_ctl >/dev/null 2>&1; then
@@ -155,6 +157,12 @@ ok "rollbacks remove every column they added"
 query "select prosrc from pg_proc where proname = 'evaluate_coupon'" | grep -q "v_today" \
   && fail "rollback left the 0026 evaluate_coupon() in place"
 ok "rollbacks restore the earlier evaluate_coupon()"
+
+# 0036's rollback must put 0010's get_registration_groups() back, not drop it.
+[ "$(query "select count(*) from pg_proc where proname = 'get_registration_groups'
+             and not ('entry_channel' = any (proargnames))")" = "1" ] \
+  || fail "rollback did not restore the earlier get_registration_groups()"
+ok "rollbacks restore the earlier get_registration_groups()"
 
 [ "$(query "select count(*) from pg_proc where proname = 'is_admin'")" = "1" ] \
   || fail "a rollback removed is_admin()"
