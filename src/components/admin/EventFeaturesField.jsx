@@ -2,9 +2,10 @@ import React from 'react';
 import { Plus, Trash2, ArrowUp, ArrowDown } from 'lucide-react';
 
 /**
- * Editor for `events.features`, the "Event Features & Expo" cards on the
- * Event Details page. Each item is { title, description, type? }, where
- * type 'highlight' draws the orange edge and map-pin icon.
+ * Editor for `events.features`. Each item is { title, description, type?, link? }.
+ * Items with type 'highlight' are the Race Weekend Guide (bib collection, bus,
+ * venue) at the top of Event Details and on the homepage; the rest are the
+ * "Event Features" cards lower down. `link` is drawn as a button on the guide.
  */
 export default function EventFeaturesField({ value, onChange, disabled }) {
   const items = Array.isArray(value) ? value : [];
@@ -30,7 +31,7 @@ export default function EventFeaturesField({ value, onChange, disabled }) {
     <div>
       {items.length === 0 ? (
         <p className="admin-field-hint" style={{ marginTop: 0 }}>
-          No items. The Features &amp; Expo section is hidden on the Event Details page.
+          No items. The guide cards and the Event Features section are hidden.
         </p>
       ) : (
         <div className="admin-content-list">
@@ -43,7 +44,7 @@ export default function EventFeaturesField({ value, onChange, disabled }) {
                     id={`evt-feat-title-${index}`}
                     value={item.title || ''}
                     onChange={(e) => update(index, { title: e.target.value })}
-                    placeholder="e.g. Bib Expo & Kit Collection"
+                    placeholder="e.g. Bib collection"
                     disabled={disabled}
                   />
                 </div>
@@ -58,6 +59,20 @@ export default function EventFeaturesField({ value, onChange, disabled }) {
                     disabled={disabled}
                   />
                 </div>
+                {item.type === 'highlight' && (
+                  <div className="admin-media-form-group" style={{ marginTop: '0.75rem' }}>
+                    <label htmlFor={`evt-feat-link-${index}`}>Map or web link (optional)</label>
+                    <input
+                      id={`evt-feat-link-${index}`}
+                      type="url"
+                      inputMode="url"
+                      value={item.link || ''}
+                      onChange={(e) => update(index, { link: e.target.value })}
+                      placeholder="https://maps.app.goo.gl/..."
+                      disabled={disabled}
+                    />
+                  </div>
+                )}
                 <div className="admin-event-toggle" style={{ marginTop: '0.5rem' }}>
                   <label className="admin-toggle-label">
                     <input
@@ -68,7 +83,7 @@ export default function EventFeaturesField({ value, onChange, disabled }) {
                       disabled={disabled}
                     />
                     <span className="admin-toggle-switch"></span>
-                    <span>Highlight</span>
+                    <span>Show in the Race Weekend Guide</span>
                   </label>
                 </div>
               </div>

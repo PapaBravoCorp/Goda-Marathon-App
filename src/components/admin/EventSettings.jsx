@@ -438,13 +438,15 @@ export default function EventSettings() {
           </div>
         </div>
 
-        {/* Event Details page: Features & Expo */}
+        {/* Race Weekend Guide and Event Features */}
         {hasFeatures && (
           <>
-            <h4 className="admin-form-section-title" style={{ marginTop: '1.5rem' }}>Event Details Page: Features &amp; Expo</h4>
+            <h4 className="admin-form-section-title" style={{ marginTop: '1.5rem' }}>Race Weekend Guide &amp; Event Features</h4>
             <span className="admin-field-hint" style={{ marginTop: '-0.5rem', marginBottom: '0.75rem' }}>
-              Cards under "Event Features &amp; Expo" on the Event Details page, in this order. Line breaks in Details
-              are kept. Highlight adds an orange edge and a map pin, for venue and timing details. Saved with Save Changes.
+              In this order. Items switched to "Show in the Race Weekend Guide" (bib collection, bus, venue) go at the top
+              of Event Details and on the homepage until race day: the first line of Details is shown large, so put the day
+              and time there, and each line after it is its own point. The rest are cards under "Event Features".
+              Flag-off times come from Categories. Saved with Save Changes.
             </span>
             <EventFeaturesField value={eventData.features} onChange={setFeatures} disabled={isSaving} />
           </>

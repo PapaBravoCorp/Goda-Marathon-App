@@ -93,6 +93,17 @@ export function formatHeroDate(dateStr) {
   return `${month} ${day}, ${d.getFullYear()}`;
 }
 
+/** "06:30 AM" → 390, minutes since midnight, for sorting. Null when it is not a time. */
+export function clockMinutes(value) {
+  const match = /^(\d{1,2}):(\d{2})\s*(AM|PM)?$/i.exec(String(value ?? '').trim());
+  if (!match) return null;
+  let hours = parseInt(match[1], 10);
+  const meridiem = match[3]?.toUpperCase();
+  if (meridiem === 'PM' && hours !== 12) hours += 12;
+  if (meridiem === 'AM' && hours === 12) hours = 0;
+  return hours * 60 + parseInt(match[2], 10);
+}
+
 /**
  * Combine the event date with its flag-off time into a value the countdown can
  * parse. Left in local time deliberately — the race starts at 06:45 in Nashik,

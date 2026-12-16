@@ -101,7 +101,10 @@ export default function SuccessScreen({ registration, eventName, contactEmail, c
               <li>Your place is confirmed once payment is received.</li>
             </>
           )}
-          <li>Bib collection details are shared closer to race day. Carry a government photo ID.</li>
+          <li>
+            The day, time and place for bib collection are in
+            the <Link to="/event#race-weekend">Race Weekend Guide</Link>. Carry a government photo ID.
+          </li>
         </ol>
 
         {(contactEmail || contactPhone) && (

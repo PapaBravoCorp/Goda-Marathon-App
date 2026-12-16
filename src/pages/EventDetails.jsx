@@ -1,5 +1,5 @@
-import React, { useState, useEffect, lazy, Suspense } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import { Button } from '../components/Button';
 import { MapPin, Calendar, Clock, Award, Info, Loader } from 'lucide-react';
 import { getCurrentEvent } from '../utils/services/events';
@@ -15,6 +15,8 @@ import { HeroImage } from '../components/HeroImage';
 import ErrorBoundary from '../components/ErrorBoundary';
 import { PrizeCards } from '../components/PrizeMoney';
 import { prizeView, formatRupees } from '../utils/prizeMoney';
+import { RaceWeekendGuide, ObstacleCourse } from '../components/RaceWeekend';
+import { otherFeatures } from '../utils/raceWeekend';
 import { reportSiteError } from '../utils/services/siteErrors';
 import DataLoadNotice from '../components/DataLoadNotice';
 
@@ -70,7 +72,7 @@ export default function EventDetails() {
   const [isLoading, setIsLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
   // The page heading can be set apart from the event name in Admin -> Website.
-  const { eventHeading } = resolveSiteBranding(useSiteSettings());
+  const { eventHeading, footerContacts } = resolveSiteBranding(useSiteSettings());
   // The code the registration form applies unasked, priced per category.
   const { offer } = useAutoOffer(event, dbCategories);
 
@@ -110,6 +112,16 @@ export default function EventDetails() {
     }
   };
 
+  // A link such as /event#obstacles arrives while the page is still a spinner,
+  // so ScrollToTop finds nothing to scroll to. Go there once the page is drawn.
+  const { hash } = useLocation();
+  const hasLanded = useRef(false);
+  useEffect(() => {
+    if (isLoading || hasLanded.current) return;
+    hasLanded.current = true;
+    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: 'instant', block: 'start' });
+  }, [isLoading, hash]);
+
   if (isLoading) {
     return (
       <div style={{ minHeight: '80vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -124,7 +136,8 @@ export default function EventDetails() {
   // Prize money from Admin -> Prizes; null when switched off or not set up.
   const prizes = prizeView(e, categories);
   const schedule = dbSchedule.length > 0 ? dbSchedule.map(s => ({ time: s.time, title: s.title, day: s.day_label })) : (e.schedule || []);
-  const features = e.features || [];
+  // Items marked Highlight are the Race Weekend Guide at the top of the page.
+  const features = otherFeatures(e);
   const mappedCategories = categories.filter(c => c.route_gpx);
 
   // Group schedule items by "day" headers
@@ -178,6 +191,10 @@ export default function EventDetails() {
         <div className="container event-layout">
           {/* Main Content */}
           <div className="event-main">
+            {/* Bib collection, bus, venue and flag-off times: what an entered
+                runner opens this page for. */}
+            <RaceWeekendGuide event={e} categories={categories} contacts={footerContacts} />
+
             <h2 style={{ borderBottom: '1px solid var(--color-border)', paddingBottom: '16px', marginBottom: '32px' }}>Race Information</h2>
             
             {/* Quick Info Grid */}
@@ -231,6 +248,9 @@ export default function EventDetails() {
               </>
             )}
 
+            {/* Above the course maps, which load late and change height. */}
+            <ObstacleCourse categories={categories} />
+
             {/* Course maps: one per category with a GPX file uploaded in
                 Admin → Categories. The placeholder stays until there is one. */}
             <h3 id="course-map" style={{ marginBottom: '24px' }}>Course Map</h3>
@@ -277,21 +297,15 @@ export default function EventDetails() {
               </>
             )}
 
-            {/* Features & Expo */}
+            {/* Features */}
             {features.length > 0 && (
               <>
-                <h3 style={{ marginTop: '60px', marginBottom: '24px' }}>Event Features & Expo</h3>
+                <h3 style={{ marginTop: '60px', marginBottom: '24px' }}>Event Features</h3>
                 <div className="flex flex-col gap-sm">
                   {features.map((feat, i) => (
-                    <div key={i} className="glass" style={{
-                      padding: '24px', borderRadius: '8px',
-                      borderLeft: feat.type === 'highlight' ? '4px solid var(--color-accent)' : 'none'
-                    }}>
+                    <div key={i} className="glass" style={{ padding: '24px', borderRadius: '8px' }}>
                       <h4 style={{ marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        {feat.type === 'highlight'
-                          ? <MapPin size={18} className="text-accent" />
-                          : <Info size={18} className="text-primary" />
-                        }
+                        <Info size={18} className="text-primary" />
                         {feat.title}
                       </h4>
                       <p className="text-muted" style={{ whiteSpace: 'pre-line' }}>{feat.description}</p>
