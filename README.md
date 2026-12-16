@@ -725,6 +725,14 @@ series. Bibs were once `Math.random()` over 9000 values, where a collision
 becomes more likely than not by about the 112th entry; 0007 replaced that with
 a per-event counter, which 0017 replaces in turn.
 
+**Race-day details sit inside Event Details' own sections.** Race Information
+lists each distance's flag-off (Admin → Categories) and the first line of every
+Features & Expo item marked Highlight, such as bib collection and the bus. The
+whole card, with its map link, is under Event Features & Expo (Admin → Event
+Settings). The 3K's tab under Course Map is its obstacle layout, list and safety
+tips from `src/utils/obstacleCourse.js`. That file is tied to `goda-2026`, so
+another edition shows no 3K tab until it is replaced or a GPX is uploaded.
+
 **Discounts are run from Admin → Coupons, not from code** (0010, 0024, 0026).
 Every common change is a form edit that takes effect immediately:
 

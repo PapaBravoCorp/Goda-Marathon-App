@@ -1,7 +1,7 @@
 import React, { useState, useEffect, lazy, Suspense } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '../components/Button';
-import { MapPin, Calendar, Clock, Award, Info, Loader } from 'lucide-react';
+import { MapPin, Calendar, Clock, Award, Info, Loader, Ticket, Bus } from 'lucide-react';
 import { getCurrentEvent } from '../utils/services/events';
 import { getEventCategories } from '../utils/services/categories';
 import { dealFor, featuredAutoApply, offerDeadline, offerIsApplied } from '../utils/offer';
@@ -15,6 +15,10 @@ import { HeroImage } from '../components/HeroImage';
 import ErrorBoundary from '../components/ErrorBoundary';
 import { PrizeCards } from '../components/PrizeMoney';
 import { prizeView, formatRupees } from '../utils/prizeMoney';
+import { FeatureLink } from '../components/FeatureLink';
+import { featureHeadline } from '../utils/eventFeatures';
+import { isObstacleRun } from '../utils/obstacleCourse';
+import { clockMinutes } from '../utils/dates';
 import { reportSiteError } from '../utils/services/siteErrors';
 import DataLoadNotice from '../components/DataLoadNotice';
 
@@ -57,6 +61,13 @@ function formatEventDate(dateStr) {
 function splitOnTrail(text) {
   const match = /^(.*?)(trail)(.*)$/i.exec(text);
   return match ? [match[1], match[2], match[3]] : [text, '', ''];
+}
+
+/** Beside a highlighted feature in Race Information; the map pin is the one on its card. */
+function highlightIcon(title) {
+  if (/\bbus\b/i.test(title)) return <Bus className="text-primary mt-1 shrink-0" />;
+  if (/\bbib\b/i.test(title)) return <Ticket className="text-primary mt-1 shrink-0" />;
+  return <MapPin className="text-primary mt-1 shrink-0" />;
 }
 
 function formatPrice(price) {
@@ -125,7 +136,14 @@ export default function EventDetails() {
   const prizes = prizeView(e, categories);
   const schedule = dbSchedule.length > 0 ? dbSchedule.map(s => ({ time: s.time, title: s.title, day: s.day_label })) : (e.schedule || []);
   const features = e.features || [];
-  const mappedCategories = categories.filter(c => c.route_gpx);
+  // Highlighted ones (bib collection, bus) also get a line in Race Information.
+  const highlights = features.filter(f => f.type === 'highlight');
+  // Each distance's own start, earliest first.
+  const flagOffs = categories
+    .filter(c => c.flag_off_time)
+    .sort((a, b) => (clockMinutes(a.flag_off_time) ?? Infinity) - (clockMinutes(b.flag_off_time) ?? Infinity));
+  // One tab each under Course Map: a GPX course, or the obstacle run's drawn layout.
+  const mappedCategories = categories.filter(c => c.route_gpx || isObstacleRun(c));
 
   // Group schedule items by "day" headers
   const scheduleGroups = [];
@@ -202,6 +220,16 @@ export default function EventDetails() {
                   <div>
                     <h4>Flag-Off</h4>
                     <p className="text-muted">{e.flag_off_time ? `Starts at ${e.flag_off_time}` : 'To be announced'}</p>
+                    {flagOffs.length > 0 && (
+                      <dl className="flag-off-list text-muted">
+                        {flagOffs.map(c => (
+                          <React.Fragment key={c.id || c.name}>
+                            <dt>{c.distance || c.name}</dt>
+                            <dd>{c.flag_off_time}</dd>
+                          </React.Fragment>
+                        ))}
+                      </dl>
+                    )}
                   </div>
                 </div>
                 <div className="flex items-start gap-sm">
@@ -211,6 +239,17 @@ export default function EventDetails() {
                     <p className="text-muted">{categories.map(c => c.distance).join(' | ')}</p>
                   </div>
                 </div>
+                {/* The whole card is under Event Features & Expo below. */}
+                {highlights.map((feat, i) => (
+                  <div key={i} className="flex items-start gap-sm">
+                    {highlightIcon(feat.title)}
+                    <div>
+                      <h4>{feat.title}</h4>
+                      <p className="text-muted">{featureHeadline(feat)}</p>
+                      <FeatureLink feature={feat} />
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
 
@@ -295,6 +334,7 @@ export default function EventDetails() {
                         {feat.title}
                       </h4>
                       <p className="text-muted" style={{ whiteSpace: 'pre-line' }}>{feat.description}</p>
+                      <FeatureLink feature={feat} />
                     </div>
                   ))}
                 </div>

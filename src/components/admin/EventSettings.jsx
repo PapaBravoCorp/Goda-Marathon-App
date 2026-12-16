@@ -444,7 +444,9 @@ export default function EventSettings() {
             <h4 className="admin-form-section-title" style={{ marginTop: '1.5rem' }}>Event Details Page: Features &amp; Expo</h4>
             <span className="admin-field-hint" style={{ marginTop: '-0.5rem', marginBottom: '0.75rem' }}>
               Cards under "Event Features &amp; Expo" on the Event Details page, in this order. Line breaks in Details
-              are kept. Highlight adds an orange edge and a map pin, for venue and timing details. Saved with Save Changes.
+              are kept. Highlight adds an orange edge and a map pin, for venue and timing details, and repeats the first
+              line of Details in Race Information at the top of the page, so put the day and time there. A map link shows
+              as "Open map". Saved with Save Changes.
             </span>
             <EventFeaturesField value={eventData.features} onChange={setFeatures} disabled={isSaving} />
           </>

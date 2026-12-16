@@ -3,8 +3,9 @@ import { Plus, Trash2, ArrowUp, ArrowDown } from 'lucide-react';
 
 /**
  * Editor for `events.features`, the "Event Features & Expo" cards on the
- * Event Details page. Each item is { title, description, type? }, where
- * type 'highlight' draws the orange edge and map-pin icon.
+ * Event Details page. Each item is { title, description, type?, link? }, where
+ * type 'highlight' draws the orange edge and map-pin icon and repeats the first
+ * line of the details in Race Information, and link is an "Open map" link.
  */
 export default function EventFeaturesField({ value, onChange, disabled }) {
   const items = Array.isArray(value) ? value : [];
@@ -55,6 +56,18 @@ export default function EventFeaturesField({ value, onChange, disabled }) {
                     onChange={(e) => update(index, { description: e.target.value })}
                     rows={3}
                     style={{ resize: 'vertical' }}
+                    disabled={disabled}
+                  />
+                </div>
+                <div className="admin-media-form-group" style={{ marginTop: '0.75rem' }}>
+                  <label htmlFor={`evt-feat-link-${index}`}>Map or web link (optional)</label>
+                  <input
+                    id={`evt-feat-link-${index}`}
+                    type="url"
+                    inputMode="url"
+                    value={item.link || ''}
+                    onChange={(e) => update(index, { link: e.target.value })}
+                    placeholder="e.g. https://maps.app.goo.gl/..."
                     disabled={disabled}
                   />
                 </div>
