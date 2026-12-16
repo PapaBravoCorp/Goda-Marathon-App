@@ -1,7 +1,7 @@
-import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import React, { useState, useEffect, lazy, Suspense } from 'react';
+import { Link } from 'react-router-dom';
 import { Button } from '../components/Button';
-import { MapPin, Calendar, Clock, Award, Info, Loader } from 'lucide-react';
+import { MapPin, Calendar, Clock, Award, Info, Loader, Ticket, Bus } from 'lucide-react';
 import { getCurrentEvent } from '../utils/services/events';
 import { getEventCategories } from '../utils/services/categories';
 import { dealFor, featuredAutoApply, offerDeadline, offerIsApplied } from '../utils/offer';
@@ -15,8 +15,10 @@ import { HeroImage } from '../components/HeroImage';
 import ErrorBoundary from '../components/ErrorBoundary';
 import { PrizeCards } from '../components/PrizeMoney';
 import { prizeView, formatRupees } from '../utils/prizeMoney';
-import { RaceWeekendGuide, ObstacleCourse } from '../components/RaceWeekend';
-import { otherFeatures } from '../utils/raceWeekend';
+import { FeatureLink } from '../components/FeatureLink';
+import { featureHeadline } from '../utils/eventFeatures';
+import { isObstacleRun } from '../utils/obstacleCourse';
+import { clockMinutes } from '../utils/dates';
 import { reportSiteError } from '../utils/services/siteErrors';
 import DataLoadNotice from '../components/DataLoadNotice';
 
@@ -61,6 +63,13 @@ function splitOnTrail(text) {
   return match ? [match[1], match[2], match[3]] : [text, '', ''];
 }
 
+/** Beside a highlighted feature in Race Information; the map pin is the one on its card. */
+function highlightIcon(title) {
+  if (/\bbus\b/i.test(title)) return <Bus className="text-primary mt-1" />;
+  if (/\bbib\b/i.test(title)) return <Ticket className="text-primary mt-1" />;
+  return <MapPin className="text-primary mt-1" />;
+}
+
 function formatPrice(price) {
   return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(price);
 }
@@ -72,7 +81,7 @@ export default function EventDetails() {
   const [isLoading, setIsLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
   // The page heading can be set apart from the event name in Admin -> Website.
-  const { eventHeading, footerContacts } = resolveSiteBranding(useSiteSettings());
+  const { eventHeading } = resolveSiteBranding(useSiteSettings());
   // The code the registration form applies unasked, priced per category.
   const { offer } = useAutoOffer(event, dbCategories);
 
@@ -112,16 +121,6 @@ export default function EventDetails() {
     }
   };
 
-  // A link such as /event#obstacles arrives while the page is still a spinner,
-  // so ScrollToTop finds nothing to scroll to. Go there once the page is drawn.
-  const { hash } = useLocation();
-  const hasLanded = useRef(false);
-  useEffect(() => {
-    if (isLoading || hasLanded.current) return;
-    hasLanded.current = true;
-    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: 'instant', block: 'start' });
-  }, [isLoading, hash]);
-
   if (isLoading) {
     return (
       <div style={{ minHeight: '80vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -136,9 +135,15 @@ export default function EventDetails() {
   // Prize money from Admin -> Prizes; null when switched off or not set up.
   const prizes = prizeView(e, categories);
   const schedule = dbSchedule.length > 0 ? dbSchedule.map(s => ({ time: s.time, title: s.title, day: s.day_label })) : (e.schedule || []);
-  // Items marked Highlight are the Race Weekend Guide at the top of the page.
-  const features = otherFeatures(e);
-  const mappedCategories = categories.filter(c => c.route_gpx);
+  const features = e.features || [];
+  // Highlighted ones (bib collection, bus) also get a line in Race Information.
+  const highlights = features.filter(f => f.type === 'highlight');
+  // Each distance's own start, earliest first.
+  const flagOffs = categories
+    .filter(c => c.flag_off_time)
+    .sort((a, b) => (clockMinutes(a.flag_off_time) ?? Infinity) - (clockMinutes(b.flag_off_time) ?? Infinity));
+  // One tab each under Course Map: a GPX course, or the obstacle run's drawn layout.
+  const mappedCategories = categories.filter(c => c.route_gpx || isObstacleRun(c));
 
   // Group schedule items by "day" headers
   const scheduleGroups = [];
@@ -191,10 +196,6 @@ export default function EventDetails() {
         <div className="container event-layout">
           {/* Main Content */}
           <div className="event-main">
-            {/* Bib collection, bus, venue and flag-off times: what an entered
-                runner opens this page for. */}
-            <RaceWeekendGuide event={e} categories={categories} contacts={footerContacts} />
-
             <h2 style={{ borderBottom: '1px solid var(--color-border)', paddingBottom: '16px', marginBottom: '32px' }}>Race Information</h2>
             
             {/* Quick Info Grid */}
@@ -219,6 +220,16 @@ export default function EventDetails() {
                   <div>
                     <h4>Flag-Off</h4>
                     <p className="text-muted">{e.flag_off_time ? `Starts at ${e.flag_off_time}` : 'To be announced'}</p>
+                    {flagOffs.length > 0 && (
+                      <dl className="flag-off-list text-muted">
+                        {flagOffs.map(c => (
+                          <React.Fragment key={c.id || c.name}>
+                            <dt>{c.distance || c.name}</dt>
+                            <dd>{c.flag_off_time}</dd>
+                          </React.Fragment>
+                        ))}
+                      </dl>
+                    )}
                   </div>
                 </div>
                 <div className="flex items-start gap-sm">
@@ -228,6 +239,17 @@ export default function EventDetails() {
                     <p className="text-muted">{categories.map(c => c.distance).join(' | ')}</p>
                   </div>
                 </div>
+                {/* The whole card is under Event Features & Expo below. */}
+                {highlights.map((feat, i) => (
+                  <div key={i} className="flex items-start gap-sm">
+                    {highlightIcon(feat.title)}
+                    <div>
+                      <h4>{feat.title}</h4>
+                      <p className="text-muted">{featureHeadline(feat)}</p>
+                      <FeatureLink feature={feat} />
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
 
@@ -247,9 +269,6 @@ export default function EventDetails() {
                 </div>
               </>
             )}
-
-            {/* Above the course maps, which load late and change height. */}
-            <ObstacleCourse categories={categories} />
 
             {/* Course maps: one per category with a GPX file uploaded in
                 Admin → Categories. The placeholder stays until there is one. */}
@@ -297,18 +316,25 @@ export default function EventDetails() {
               </>
             )}
 
-            {/* Features */}
+            {/* Features & Expo */}
             {features.length > 0 && (
               <>
-                <h3 style={{ marginTop: '60px', marginBottom: '24px' }}>Event Features</h3>
+                <h3 style={{ marginTop: '60px', marginBottom: '24px' }}>Event Features & Expo</h3>
                 <div className="flex flex-col gap-sm">
                   {features.map((feat, i) => (
-                    <div key={i} className="glass" style={{ padding: '24px', borderRadius: '8px' }}>
+                    <div key={i} className="glass" style={{
+                      padding: '24px', borderRadius: '8px',
+                      borderLeft: feat.type === 'highlight' ? '4px solid var(--color-accent)' : 'none'
+                    }}>
                       <h4 style={{ marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <Info size={18} className="text-primary" />
+                        {feat.type === 'highlight'
+                          ? <MapPin size={18} className="text-accent" />
+                          : <Info size={18} className="text-primary" />
+                        }
                         {feat.title}
                       </h4>
                       <p className="text-muted" style={{ whiteSpace: 'pre-line' }}>{feat.description}</p>
+                      <FeatureLink feature={feat} />
                     </div>
                   ))}
                 </div>

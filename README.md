@@ -725,15 +725,13 @@ series. Bibs were once `Math.random()` over 9000 values, where a collision
 becomes more likely than not by about the 112th entry; 0007 replaced that with
 a per-event counter, which 0017 replaces in turn.
 
-**The Race Weekend Guide** (bib collection, bus, venue, flag-off times, 3K
-obstacles) heads Event Details (`/event#race-weekend`, `#flag-off`,
-`#obstacles`) and has a band on the homepage that goes away the day after the
-race. The cards are the items of `events.features` switched to "Show in the Race
-Weekend Guide" in **Admin → Event Settings**: the first line of Details is shown
-large (the day and time), each line after it is its own point, and the map link
-becomes a button. Flag-off times are the categories' own. The obstacle list,
-tips and layout picture are in `src/utils/raceWeekend.js`, and show only while a
-category has "Obstacle" in its name or distance; replace them for a new edition.
+**Race-day details sit inside Event Details' own sections.** Race Information
+lists each distance's flag-off (Admin → Categories) and the first line of every
+Features & Expo item marked Highlight, such as bib collection and the bus. The
+whole card, with its map link, is under Event Features & Expo (Admin → Event
+Settings). The 3K's tab under Course Map is its obstacle layout, list and safety
+tips from `src/utils/obstacleCourse.js`. That file is tied to `goda-2026`, so
+another edition shows no 3K tab until it is replaced or a GPX is uploaded.
 
 **Discounts are run from Admin → Coupons, not from code** (0010, 0024, 0026).
 Every common change is a form edit that takes effect immediately:

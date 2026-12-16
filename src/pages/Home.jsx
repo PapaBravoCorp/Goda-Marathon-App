@@ -19,7 +19,6 @@ import { FirstTimerGuide } from '../components/FirstTimerGuide';
 import { FeaturedGuests } from '../components/FeaturedGuests';
 import { PromoVideos } from '../components/PromoVideos';
 import { PrizeMoney } from '../components/PrizeMoney';
-import { RaceWeekendBand } from '../components/RaceWeekend';
 import DataLoadNotice from '../components/DataLoadNotice';
 
 import { getCurrentEvent } from '../utils/services/events';
@@ -308,10 +307,6 @@ export default function Home() {
           </motion.div>
         </div>
       </section>
-
-      {/* Bib collection, bus, flag-off and obstacles, for runners already entered.
-          Renders nothing after race day, or with no Highlight items set. */}
-      <RaceWeekendBand event={e} categories={categories} />
 
       {/* Promo videos, straight after the hero. Renders nothing until one is published. */}
       <PromoVideos videos={promoVideos} heading={branding.videosHeading} intro={branding.videosIntro} />

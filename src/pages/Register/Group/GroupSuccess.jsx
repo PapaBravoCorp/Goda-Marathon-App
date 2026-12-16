@@ -199,9 +199,9 @@ export default function GroupSuccess({
             </>
           )}
           <li>
-            The day, time and place for bib collection are in
-            the <Link to="/event#race-weekend">Race Weekend Guide</Link>. Each
-            runner carries their own government photo ID.
+            The day, time and place for bib collection are on
+            the <Link to="/event">Event Details</Link> page. Each runner carries
+            their own government photo ID.
           </li>
         </ol>
 

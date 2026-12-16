@@ -879,6 +879,31 @@ label {
   }
 }
 
+/* Race Information: each distance's start, under Flag-Off. */
+.flag-off-list {
+  display: grid;
+  grid-template-columns: repeat(2, max-content);
+  gap: 4px 20px;
+  margin: 0 0 var(--spacing-sm);
+}
+.flag-off-list dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+/* "Open map" on bib collection and the bus. Tall enough for a thumb. */
+.feature-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  margin-top: -8px;
+  font-weight: 600;
+  color: var(--color-primary-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 /* Results page mobile overrides */
 .results-filters {
   display: flex;

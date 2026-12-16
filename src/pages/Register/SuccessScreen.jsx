@@ -102,8 +102,8 @@ export default function SuccessScreen({ registration, eventName, contactEmail, c
             </>
           )}
           <li>
-            The day, time and place for bib collection are in
-            the <Link to="/event#race-weekend">Race Weekend Guide</Link>. Carry a government photo ID.
+            The day, time and place for bib collection are on the <Link to="/event">Event Details</Link> page.
+            Carry a government photo ID.
           </li>
         </ol>
 
