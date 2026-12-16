@@ -65,9 +65,9 @@ function splitOnTrail(text) {
 
 /** Beside a highlighted feature in Race Information; the map pin is the one on its card. */
 function highlightIcon(title) {
-  if (/\bbus\b/i.test(title)) return <Bus className="text-primary mt-1" />;
-  if (/\bbib\b/i.test(title)) return <Ticket className="text-primary mt-1" />;
-  return <MapPin className="text-primary mt-1" />;
+  if (/\bbus\b/i.test(title)) return <Bus className="text-primary mt-1 shrink-0" />;
+  if (/\bbib\b/i.test(title)) return <Ticket className="text-primary mt-1 shrink-0" />;
+  return <MapPin className="text-primary mt-1 shrink-0" />;
 }
 
 function formatPrice(price) {
