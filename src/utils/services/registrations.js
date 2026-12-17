@@ -15,6 +15,9 @@ import { supabase } from '../supabaseClient';
 
 const TABLE_NAME = 'registrations';
 
+// Matches Supabase's default max-rows, the most one request can return.
+const FETCH_ALL_PAGE = 1000;
+
 /**
  * Fetch registrations with optional server-side pagination + filtering.
  * When `options.page` is provided, returns `{ data, total }`.
@@ -25,43 +28,55 @@ export const getRegistrations = async (eventSlug, options = {}) => {
     const { page, pageSize = 50, search, category, status, channel } = options;
     const usePagination = page !== undefined && page !== null;
 
-    let query = supabase
-      .from(TABLE_NAME)
-      .select('*', { count: usePagination ? 'exact' : undefined })
-      .order('created_at', { ascending: false });
+    // Built fresh for each request: a PostgREST query builder runs once.
+    const buildQuery = () => {
+      let query = supabase
+        .from(TABLE_NAME)
+        .select('*', { count: usePagination ? 'exact' : undefined })
+        .order('created_at', { ascending: false })
+        // Tie-break so pages never overlap or skip rows with the same timestamp.
+        .order('id', { ascending: true });
 
-    if (eventSlug) {
-      query = query.eq('event_id', eventSlug);
-    }
-
-    if (search) {
-      // Commas and parentheses are the separators in PostgREST's `or` syntax,
-      // so a search for "Smith, A" would otherwise be parsed as extra filters
-      // and reject the whole request.
-      const safe = String(search).replace(/[,()]/g, ' ').trim();
-      if (safe) {
-        query = query.or(
-          `first_name.ilike.%${safe}%,last_name.ilike.%${safe}%,email.ilike.%${safe}%,bib.ilike.%${safe}%`
-        );
+      if (eventSlug) {
+        query = query.eq('event_id', eventSlug);
       }
-    }
-    if (category) query = query.eq('category', category);
-    if (status) query = query.eq('payment_status', status);
-    // WEBSITE / OFFLINE (migration 0036).
-    if (channel) query = query.eq('entry_channel', channel);
+
+      if (search) {
+        // Commas and parentheses are the separators in PostgREST's `or` syntax,
+        // so a search for "Smith, A" would otherwise be parsed as extra filters
+        // and reject the whole request.
+        const safe = String(search).replace(/[,()]/g, ' ').trim();
+        if (safe) {
+          query = query.or(
+            `first_name.ilike.%${safe}%,last_name.ilike.%${safe}%,email.ilike.%${safe}%,bib.ilike.%${safe}%`
+          );
+        }
+      }
+      if (category) query = query.eq('category', category);
+      if (status) query = query.eq('payment_status', status);
+      // WEBSITE / OFFLINE (migration 0036).
+      if (channel) query = query.eq('entry_channel', channel);
+      return query;
+    };
 
     if (usePagination) {
       const from = page * pageSize;
-      query = query.range(from, from + pageSize - 1);
-    }
-
-    const { data, error, count } = await query;
-    if (error) throw error;
-
-    if (usePagination) {
+      const { data, error, count } = await buildQuery().range(from, from + pageSize - 1);
+      if (error) throw error;
       return { data: data || [], total: count ?? 0 };
     }
-    return data || [];
+
+    // Supabase's API returns at most 1000 rows per request (its max-rows
+    // setting), so asking for "everything" in one go silently stopped at 1000.
+    // Read page by page until a short page says there is no more.
+    const all = [];
+    for (let from = 0; ; from += FETCH_ALL_PAGE) {
+      const { data, error } = await buildQuery().range(from, from + FETCH_ALL_PAGE - 1);
+      if (error) throw error;
+      all.push(...(data || []));
+      if (!data || data.length < FETCH_ALL_PAGE) break;
+    }
+    return all;
   } catch (error) {
     console.error('Error fetching registrations', error);
     if (options.page !== undefined) return { data: [], total: 0 };
@@ -343,10 +358,15 @@ export const channelLabel = (row) => {
   return '';
 };
 
-export const exportToCSV = async (eventSlug) => {
-  const data = await getRegistrations(eventSlug);
+/**
+ * Downloads registrations as CSV. `filters` takes the same search, category,
+ * status and channel as the table, so the file matches what the admin sees.
+ */
+export const exportToCSV = async (eventSlug, filters = {}) => {
+  const { search, category, status, channel } = filters;
+  const data = await getRegistrations(eventSlug, { search, category, status, channel });
   if (!Array.isArray(data) || data.length === 0) {
-    return { ok: false, message: 'No registrations to export.' };
+    return { ok: false, message: 'No registrations match these filters.' };
   }
 
   // Group entries pay once, as a group, so the export has to say which group a

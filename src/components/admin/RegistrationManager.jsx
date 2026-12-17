@@ -71,7 +71,13 @@ export default function RegistrationManager({ eventSlug, eventUuid }) {
 
   const [exportMsg, setExportMsg] = useState('');
   const handleExport = async () => {
-    const result = await exportToCSV(eventSlug);
+    // Same filters as the table, so a "Paid" export holds only paid entries.
+    const result = await exportToCSV(eventSlug, {
+      search: debouncedSearch || undefined,
+      category: categoryFilter || undefined,
+      status: statusFilter || undefined,
+      channel: channelFilter || undefined,
+    });
     // The service used to call alert() from inside a data layer. It now
     // reports back and the component decides how to say it.
     setExportMsg(result.ok ? `Exported ${result.count} registrations.` : result.message);
