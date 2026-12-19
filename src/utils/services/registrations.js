@@ -358,6 +358,12 @@ export const channelLabel = (row) => {
   return '';
 };
 
+/** 'female' -> 'Female'. Stored lower case by the registration forms. */
+const genderLabel = (value) => {
+  const s = String(value ?? '').trim();
+  return s.charAt(0).toUpperCase() + s.slice(1);
+};
+
 /**
  * Downloads registrations as CSV. `filters` takes the same search, category,
  * status and channel as the table, so the file matches what the admin sees.
@@ -383,7 +389,8 @@ export const exportToCSV = async (eventSlug, filters = {}) => {
   }
 
   const headers = [
-    'Name', 'Email', 'Phone', 'Category', 'Bib Number', 'T-Shirt',
+    'Name', 'Email', 'Phone', 'Gender', 'Date of Birth',
+    'Category', 'Bib Number', 'T-Shirt',
     'Blood Group', 'Emergency Contact', 'Emergency Number',
     'Medical Condition', 'Allergies',
     'City', 'State', 'Pincode', 'Club',
@@ -407,6 +414,10 @@ export const exportToCSV = async (eventSlug, filters = {}) => {
     cell(`${r.first_name || ''} ${r.last_name || ''}`.trim()),
     cell(r.email),
     cell(r.phone),
+    cell(genderLabel(r.gender)),
+    // As stored (YYYY-MM-DD): no day/month mix-up, and no time zone to shift it.
+    // Blank on offline entries added without one.
+    cell(r.dob),
     cell(r.category),
     cell(r.bib),
     cell(r.tshirt_size),
