@@ -32,7 +32,7 @@ ADDED_FUNCTIONS="'can_view_stats', 'get_reg_stats', 'list_registrations_basic', 
   'health_db_checks', 'record_health_run', 'health_record_alert', 'health_sync_settings',
   'health_invoke', 'health_watchdog', 'admin_health_status', 'admin_run_health_check',
   'admin_update_health_settings', '_health_check', '_health_stage_rank', '_health_recipients', '_ist',
-  '_tag_offline_payment'"
+  '_tag_offline_payment', 'open_certificate'"
 # Columns the reversible migrations add to existing tables, as table.column.
 ADDED_COLUMNS="'events.featured_coupon_code', 'site_settings.category_badge', 'site_settings.category_badge_text',
   'coupons.next_discount_value', 'coupons.next_discount_from', 'events.featured_coupon_auto_apply',
@@ -41,7 +41,8 @@ ADDED_COLUMNS="'events.featured_coupon_code', 'site_settings.category_badge', 's
   'stats_viewers.updated_at', 'stats_viewers.updated_by',
   'events.prizes_visible', 'events.prize_purse', 'events.prize_tagline', 'events.prize_groups',
   'event_categories.prize_amounts', 'event_categories.prize_note',
-  'registrations.entry_channel', 'registration_groups.entry_channel'"
+  'registrations.entry_channel', 'registration_groups.entry_channel',
+  'race_results.phone_last4', 'race_results.wrong_tries', 'race_results.wrong_tries_since'"
 
 if [ -z "${PG_BIN:-}" ]; then
   if command -v pg_ctl >/dev/null 2>&1; then

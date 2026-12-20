@@ -116,6 +116,7 @@ Apply them **in order** in the Supabase SQL editor, or with
 | `0036_entry_channel.sql` | Already live (13 Dec, 23:50 IST). **Paid via Website / Offline** on every entry and group (`registrations.entry_channel`, `registration_groups.entry_channel`). Website = Razorpay, or a code that made the entry free; Offline = paid to the organisers another way. A fee-bearing entry marked PAID without a Razorpay `pay_...` id (Mark Paid, the status toggle, group Mark Paid, an entry added by hand) is tagged Offline automatically by `_tag_offline_payment()`; change it in Edit Registration → Paid Via. Existing entries tagged by the same rule on the first run. `get_registration_groups()` returns the tag. Admin: Offline badge, Website/Offline filter, offline total under Confirmed Revenue, "Paid Via" column in the CSV export. Rollback: `supabase/rollbacks/0036_entry_channel.down.sql` |
 | `0037_race_results.sql` | Official race results (`race_results`, one row per event and bib, as the timing partner issued them) for **/results** and the finisher certificates at **/results/&lt;bib&gt;**. Replaces 0008's `get_published_results()`, which read finish times from `registrations`; entries are no longer involved, so on-the-spot runners have results too. Nothing is public until `events.results_published` is true (how to load, publish and take down is in the file's header). Rollback: `supabase/rollbacks/0037_race_results.down.sql` |
 | `0038_results_follow_registrations.sql` | The name on **/results** and the certificate follows the paid registration with the same bib, so a correction in Admin → Registrations shows up there by itself. On-the-spot runners without a registration, and names that differ only in capitals, keep the timing partner's. Times, ranks and distances never come from a registration. Replaces `get_published_results()` only. Rollback: `supabase/rollbacks/0038_results_follow_registrations.down.sql` |
+| `0039_certificate_lock.sql` | A finisher certificate opens only with the bib and the last 4 digits of the runner's phone (`open_certificate()`): the paid registration's number, or `race_results.phone_last4` when an organiser has set one (runners without a registration). Five wrong tries close a bib for the rest of the hour. The results list stays public. Rollback: `supabase/rollbacks/0039_certificate_lock.down.sql` |
 
 0009 is not optional. 0006 removed the old permissive policies by name, which
 missed allow-all policies that had been created outside these migrations. It
@@ -720,7 +721,11 @@ and age-group ranks are stored for the prize list and only admins can read them.
 0037's header says how to load, correct, publish and take down results.
 
 **Finisher certificates** are at `/results/<bib>` for everyone with a published
-finish. They are drawn in the runner's browser (`src/utils/certificate.js`) over
+finish. The page shows the public result line to anyone, and the certificate
+after the last 4 digits of the runner's phone number, checked in the database
+(0039). A runner who cannot open theirs: correct the phone in Admin →
+Registrations, or, with no registration, set `race_results.phone_last4` (0039's
+header has the line to run). They are drawn in the runner's browser (`src/utils/certificate.js`) over
 ready-made artwork in `public/images/certificate/`, so nothing is generated or
 stored on a server. The name follows the registration with the same bib (0038):
 correct it in Admin → Registrations and the certificate changes with it. The ridge in the artwork is that distance's real elevation profile. To
