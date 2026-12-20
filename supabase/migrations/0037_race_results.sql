@@ -24,9 +24,9 @@
 --   values (...)
 --   on conflict (event_id, bib) do update set ...;
 --
--- Publish:   update public.events set results_published = true,
---                   results_published_at = now() where id = 'goda-2026';
--- Take down: update public.events set results_published = false where id = '...';
+-- Publish or take down: Admin -> Settings -> Race Results, or
+--   update public.events set results_published = true,
+--     results_published_at = now() where id = 'goda-2026';
 --
 -- Safe to re-run. Rollback: supabase/rollbacks/0037_race_results.down.sql
 

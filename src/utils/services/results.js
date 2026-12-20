@@ -12,3 +12,19 @@ export const getPublishedResults = async (eventId) => {
   if (error) throw error;
   return data || [];
 };
+
+/**
+ * Admin: how many results are loaded, published or not. Null when the table
+ * does not exist yet (migration 0037) or could not be read.
+ */
+export const countResults = async (eventId) => {
+  const { count, error } = await supabase
+    .from('race_results')
+    .select('id', { count: 'exact', head: true })
+    .eq('event_id', eventId);
+  if (error) {
+    console.error('Error counting results', error);
+    return null;
+  }
+  return count ?? null;
+};

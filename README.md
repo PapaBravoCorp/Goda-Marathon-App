@@ -709,7 +709,8 @@ released if unpaid by its deadline (see *Payments*). With it off, submitting
 reserves an entry as `PENDING` with no deadline and says so plainly; an admin
 marks it paid.
 
-**Results stay hidden** until `events.results_published` is set. They live in
+**Results stay hidden** until Admin → Settings → Race Results is switched to
+Public (`events.results_published`). They live in
 `race_results` (0037), exactly as the timing partner issued them: ranks are never
 recomputed, so a runner missing from the file leaves a gap instead of moving
 everyone below up by one. The public function returns bib, name, category, time

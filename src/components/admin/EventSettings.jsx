@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Save, RefreshCw, CheckCircle, Eye } from 'lucide-react';
 import { getCurrentEvent, updateEvent } from '../../utils/services/events';
 import { getEventCategories } from '../../utils/services/categories';
+import { countResults } from '../../utils/services/results';
 import { uploadHeroVariants, uploadMedia, deleteStoredImageAt } from '../../utils/services/storage';
 import { getSiteSettings, updateSiteSettings } from '../../utils/services/siteSettings';
 import { SITE_THEME_OPTIONS } from '../../utils/theme';
@@ -33,6 +34,10 @@ export default function EventSettings() {
   // loaded, and stays null before the migration runs, which hides the field.
   const [siteTheme, setSiteTheme] = useState(null);
   const [savedSiteTheme, setSavedSiteTheme] = useState(null);
+  // Whether /results is public in the row right now, and how many results there
+  // are to show (null: not loaded yet, or migration 0037 has not run).
+  const [savedPublished, setSavedPublished] = useState(false);
+  const [resultCount, setResultCount] = useState(null);
   const { setSiteDefault } = useTheme();
 
   useEffect(() => { loadEvent(); }, []);
@@ -58,8 +63,10 @@ export default function EventSettings() {
     setEventData(data);
     setSavedHero(data?.hero_image ?? null);
     setSavedVideo(data?.hero_video ?? null);
+    setSavedPublished(!!data?.results_published);
     setIsLoading(false);
     if (data?.id) {
+      countResults(data.id).then(setResultCount);
       const categories = await getEventCategories(data.id, data.id);
       setCategoryCount(categories.length);
     }
@@ -127,6 +134,7 @@ export default function EventSettings() {
         heroVideo = uploadedVideo;
       }
 
+      const published = !!eventData.results_published;
       const hold = parseInt(eventData.payment_hold_minutes, 10);
       await updateEvent(eventData.id, {
         ...(hasPaymentSettings ? {
@@ -141,6 +149,13 @@ export default function EventSettings() {
         } : {}),
         ...(hasFeatures ? { features: cleanedFeatures.features } : {}),
         ...(hasHeroVideo ? { hero_video: heroVideo } : {}),
+        // Sent only when it was switched here. Otherwise a settings page left
+        // open since before the race would take the results down again when
+        // someone saved an unrelated change from it.
+        ...(published !== savedPublished ? {
+          results_published: published,
+          ...(published ? { results_published_at: new Date().toISOString() } : {}),
+        } : {}),
         name: eventData.name,
         date: eventData.date,
         location: eventData.location,
@@ -159,6 +174,7 @@ export default function EventSettings() {
       });
 
       rowSaved = true;
+      setSavedPublished(published);
 
       // The row no longer points at the old photo; remove it if we host it.
       if (savedHero && savedHero !== heroImage) deleteStoredImageAt(savedHero);
@@ -258,6 +274,30 @@ export default function EventSettings() {
           <label htmlFor="evt-desc">Description</label>
           <textarea id="evt-desc" name="description" value={eventData.description || ''} onChange={handleInput} rows={3} style={{ resize: 'vertical' }} />
         </div>
+
+        {/* Results */}
+        <h4 className="admin-form-section-title" style={{ marginTop: '1.5rem' }}>Race Results</h4>
+        <div className="admin-event-toggle">
+          <label className="admin-toggle-label">
+            <input
+              type="checkbox"
+              name="results_published"
+              checked={eventData.results_published || false}
+              onChange={handleInput}
+              // Can always be switched off; on only when there is something to show.
+              disabled={!resultCount && !eventData.results_published}
+              className="admin-toggle-checkbox"
+            />
+            <span className="admin-toggle-switch"></span>
+            <span>Results and certificates {eventData.results_published ? 'Public' : 'Hidden'}</span>
+          </label>
+        </div>
+        <span className="admin-field-hint" style={{ display: 'block', marginTop: '0.5rem' }}>
+          {resultCount ? `${resultCount} results are loaded. ` : 'No results are loaded yet, so there is nothing to publish. '}
+          Public: anyone can see the Results page and open a finisher certificate. Hidden: both say
+          results are not published yet. Publish once the timing company has confirmed the timings.
+          Takes effect when you press Save Changes.
+        </span>
 
         {/* Homepage Hero */}
         <h4 className="admin-form-section-title" style={{ marginTop: '1.5rem' }}>Homepage Hero</h4>

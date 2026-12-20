@@ -1085,6 +1085,11 @@
   transform: translateX(22px);
 }
 
+.admin-toggle-checkbox:disabled ~ * {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 @keyframes fadeIn {
   from { opacity: 0; }
   to { opacity: 1; }
