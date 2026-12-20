@@ -904,60 +904,10 @@ label {
   text-underline-offset: 3px;
 }
 
-/* Results page mobile overrides */
-.results-filters {
-  display: flex;
-  gap: 16px;
-  flex-wrap: wrap;
-}
-.results-filters .filter-search {
-  position: relative;
-  flex: 1 1 100%;
-  min-width: 0;
-}
-.results-filters .filter-category {
-  position: relative;
-  flex: 1 1 100%;
-  min-width: 0;
-}
-
-/* The select sets appearance:none inline, which removes the native arrow.
-   Without a replacement the field no longer reads as a dropdown. */
-.results-filters .filter-category select {
-  padding-right: 38px;
-}
-
-.results-filters .filter-category::after {
-  content: "";
-  position: absolute;
-  right: 16px;
-  top: 50%;
-  width: 9px;
-  height: 9px;
-  border-right: 2px solid var(--color-text-muted);
-  border-bottom: 2px solid var(--color-text-muted);
-  transform: translateY(-70%) rotate(45deg);
-  pointer-events: none;
-}
-@media (min-width: 768px) {
-  .results-filters .filter-search { flex: 2 1 0; }
-  .results-filters .filter-category { flex: 1 1 0; }
-}
-
-/* Results table mobile */
+/* A wide table scrolls inside its own box (Admin → Subscribers). */
 .results-table-wrap {
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
-}
-
-/* Mobile: show cards, hide table */
-.results-cards { display: block; }
-.results-table-desktop { display: none; }
-
-@media (min-width: 768px) {
-  /* Desktop: hide cards, show table */
-  .results-cards { display: none; }
-  .results-table-desktop { display: block; }
 }
 
 /* Native date/time pickers render light-on-light without this — the calendar

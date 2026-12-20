@@ -508,17 +508,3 @@ export const getEntryBibs = async ({ registrationId = null, groupId = null }) =>
   }
   return data || [];
 };
-
-/** Published results for the public results board. Empty until published. */
-export const getPublishedResults = async (eventSlug) => {
-  try {
-    const { data, error } = await supabase.rpc('get_published_results', {
-      p_event_id: eventSlug,
-    });
-    if (error) throw error;
-    return data || [];
-  } catch (error) {
-    console.error('Error fetching results', error);
-    return [];
-  }
-};

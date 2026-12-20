@@ -23,7 +23,8 @@ PORT="${PGTEST_PORT:-54329}"
 # Everything the reversible migrations create; all of it must be gone after
 # their rollbacks run. Add to these lists when a new rollback script is added.
 ADDED_TABLES="'stats_viewers', 'registration_log',
-  'site_errors', 'health_settings', 'health_runs', 'health_checks', 'health_state', 'health_alerts'"
+  'site_errors', 'health_settings', 'health_runs', 'health_checks', 'health_state', 'health_alerts',
+  'race_results'"
 ADDED_FUNCTIONS="'can_view_stats', 'get_reg_stats', 'list_registrations_basic', 'mask_phone', 'mask_email', 'log_registration_event', 'admin_registration_log', '_live_entry_email',
   'runner_name_key', 'is_runner_registered',
   'get_runner_access', 'list_runners', 'list_stats_viewers', 'set_stats_viewer_access',
