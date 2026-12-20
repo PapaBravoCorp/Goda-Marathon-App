@@ -1,9 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, Download, ImageDown, Loader, Share2 } from 'lucide-react';
+import { ArrowLeft, Download, ImageDown, Loader, LockOpen, Share2 } from 'lucide-react';
 import Seo from '../components/Seo';
 import DataLoadNotice from '../components/DataLoadNotice';
 import { useRaceResults } from '../utils/useRaceResults';
+import { openCertificate } from '../utils/services/results';
 import { getPublishedSponsors } from '../utils/services/sponsors';
 import { resolveImageUrl } from '../utils/mediaUrl';
 import {
@@ -41,14 +42,116 @@ const canShareFiles = () => {
   }
 };
 
-/** The certificate itself, with its buttons. Mounted only for a finisher. */
+// Certificates opened during this visit, so going back to the results and in
+// again does not ask twice. Never stored: a shared phone forgets on reload.
+const opened = new Map();
+
+const placing = (result) => (
+  result.category_rank ? `${ordinal(result.category_rank)} of ${result.category_total}` : null
+);
+
+/**
+ * What everyone sees at a certificate's link: the public result line, which is
+ * what "Verify at ..." on a printed certificate points to, and the question
+ * that opens the certificate itself.
+ */
+function CertificateLock({ result, eventId, onOpen }) {
+  const [digits, setDigits] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState(null);
+  const inputRef = useRef(null);
+
+  const askUs = (
+    <>
+      {' '}Write to{' '}
+      <a href={`mailto:${ORGANISATION.email}?subject=Certificate%20for%20bib%20${encodeURIComponent(result.bib)}`}>{ORGANISATION.email}</a>{' '}
+      with your bib and phone number and we will sort it out.
+    </>
+  );
+
+  const messages = {
+    wrong: (left) => `Those digits do not match bib ${result.bib}. ${left} ${left === 1 ? 'try' : 'tries'} left.`,
+    too_many: () => <>Too many wrong tries for this bib. Try again in an hour.{askUs}</>,
+    no_phone: () => <>We do not have a phone number for this bib.{askUs}</>,
+    incomplete: () => 'Enter the last 4 digits of the phone number.',
+    not_found: () => 'This result is no longer published. Reload the page.',
+  };
+
+  const onSubmit = async (e) => {
+    e.preventDefault();
+    const fail = (message) => {
+      setProblem(message);
+      inputRef.current?.focus();
+    };
+    // Some people will type the whole number, with or without +91.
+    if (digits.length !== 4 && digits.length < 10) {
+      fail(messages.incomplete());
+      return;
+    }
+    setBusy(true);
+    setProblem(null);
+    try {
+      const answer = await openCertificate(eventId, result.bib, digits.slice(-4));
+      if (answer?.status === 'ok' && answer.certificate) {
+        onOpen(answer.certificate);
+        return;
+      }
+      fail((messages[answer?.status] || messages.not_found)(answer?.tries_left));
+    } catch (error) {
+      console.error('Error opening certificate', error);
+      fail('We could not check that. Check your connection and try again.');
+    }
+    setBusy(false);
+  };
+
+  return (
+    <div className="certificate-lock glass">
+      <h1>{result.runner_name}</h1>
+      <p className="certificate-lock-result">
+        {[`Bib ${result.bib}`, readCategory(result.category).label, result.finish_time || 'Finished', placing(result)]
+          .filter(Boolean).join(' · ')}
+      </p>
+      <form onSubmit={onSubmit} noValidate>
+        <label htmlFor="certificate-digits">Last 4 digits of your phone number</label>
+        <p id="certificate-digits-help" className="text-muted">The number you registered with opens your certificate.</p>
+        <div className="certificate-lock-row">
+          <input
+            ref={inputRef}
+            id="certificate-digits"
+            type="text"
+            inputMode="numeric"
+            autoComplete="off"
+            value={digits}
+            onChange={(e) => { setDigits(e.target.value.replace(/\D/g, '').slice(0, 14)); setProblem(null); }}
+            aria-describedby="certificate-digits-help certificate-digits-problem"
+            aria-invalid={Boolean(problem)}
+          />
+          <button type="submit" className="btn btn-primary" disabled={busy}>
+            {busy
+              ? <Loader size={18} className="spin" aria-hidden="true" />
+              : <LockOpen size={18} aria-hidden="true" />}
+            Open certificate
+          </button>
+        </div>
+        <p id="certificate-digits-problem" className="certificate-problem" role="alert">{problem}</p>
+      </form>
+    </div>
+  );
+}
+
+/** The certificate itself, with its buttons. Mounted only once it is opened. */
 function CertificateSheet({ result, event }) {
   const canvasRef = useRef(null);
+  const headingRef = useRef(null);
   const [details, setDetails] = useState(null);
   const [drawn, setDrawn] = useState(false);
   const [busy, setBusy] = useState(null);
   const [problem, setProblem] = useState('');
   const shareable = useMemo(canShareFiles, []);
+
+  // The form that was just submitted is gone: keyboard and screen reader users
+  // continue from here.
+  useEffect(() => { headingRef.current?.focus({ preventScroll: true }); }, []);
 
   // The organisers' joint logo is the one the homepage shows as "Organised by"
   // (Admin → Content → Sponsors), so a change there changes the certificate.
@@ -115,11 +218,12 @@ function CertificateSheet({ result, event }) {
   const summary = [
     `${result.runner_name}, bib ${result.bib}, finished the ${label}`,
     result.finish_time && `in ${result.finish_time}`,
-    result.category_rank && `and placed ${ordinal(result.category_rank)} of ${result.category_total}`,
+    placing(result) && `and placed ${placing(result)}`,
   ].filter(Boolean).join(' ');
 
   return (
     <>
+      <h1 ref={headingRef} tabIndex={-1}>Well run, <span className="accent-text">{result.runner_name}</span></h1>
       <div className="certificate-frame" aria-busy={!drawn}>
         <canvas
           ref={canvasRef}
@@ -157,11 +261,13 @@ function CertificateSheet({ result, event }) {
   );
 }
 
-/** /results/:bib — one finisher's certificate, at a link they can share. */
+/** /results/:bib — one finisher's result, and their certificate once opened. */
 export default function Certificate() {
   const { bib } = useParams();
   const { status, event, results } = useRaceResults();
   const result = results.find(r => r.bib === bib && r.finish_status === 'FINISHED');
+  const [, setOpenedBib] = useState(null);
+  const certificate = result && opened.get(result.bib);
 
   return (
     <div className="section" style={{ minHeight: '80vh' }}>
@@ -184,11 +290,16 @@ export default function Certificate() {
           </div>
         )}
         {status === 'error' && <DataLoadNotice what="this certificate" />}
-        {status === 'ready' && result && (
-          <>
-            <h1>Well run, <span className="accent-text">{result.runner_name}</span></h1>
-            <CertificateSheet key={result.bib} result={result} event={event} />
-          </>
+        {status === 'ready' && certificate && (
+          <CertificateSheet key={certificate.bib} result={certificate} event={event} />
+        )}
+        {status === 'ready' && result && !certificate && (
+          <CertificateLock
+            key={result.bib}
+            result={result}
+            eventId={event?.id || CURRENT_EVENT.slug}
+            onOpen={(opening) => { opened.set(opening.bib, opening); setOpenedBib(opening.bib); }}
+          />
         )}
         {status === 'ready' && !result && (
           <div className="results-empty glass">

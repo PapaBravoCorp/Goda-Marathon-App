@@ -14,7 +14,8 @@ import './Results.css';
  * Results are a factual record that runners cite, so this page shows only what
  * the timing partner issued (race_results, migration 0037), only once an
  * organiser publishes it, and only what the Privacy Policy says results show.
- * Every finisher has a link to their certificate.
+ * Every finisher has a link to their certificate, which asks for the last 4
+ * digits of the runner's phone number (migration 0039).
  */
 
 const STATUS_LABELS = {
@@ -131,7 +132,8 @@ export default function Results() {
       <div className="container">
         <ResultsHeading>
           <p className="text-muted">
-            {eventName}. Find your name or bib, then open your finisher certificate.
+            {eventName}. Find your name or bib. Your certificate opens with the last 4 digits of the
+            phone number you registered with.
           </p>
         </ResultsHeading>
 

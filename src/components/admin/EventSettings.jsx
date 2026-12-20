@@ -294,8 +294,8 @@ export default function EventSettings() {
         </div>
         <span className="admin-field-hint" style={{ display: 'block', marginTop: '0.5rem' }}>
           {resultCount ? `${resultCount} results are loaded. ` : 'No results are loaded yet, so there is nothing to publish. '}
-          Public: anyone can see the Results page and open a finisher certificate. Hidden: both say
-          results are not published yet. Publish once the timing company has confirmed the timings.
+          Public: anyone can see the Results page, and a certificate opens with the last 4 digits of
+          that runner&apos;s phone number in Registrations. Hidden: both say results are not published yet. Publish once the timing company has confirmed the timings.
           Takes effect when you press Save Changes.
         </span>
 
