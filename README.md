@@ -114,6 +114,8 @@ Apply them **in order** in the Supabase SQL editor, or with
 | `0033_fast_registration_log.sql` | Already live (7 Dec). Fixes **Admin → Activity** failing with "canceling statement due to statement timeout": `admin_registration_log()` checked each log row against every entry one at a time (10.5 s at 682 rows, limit 8 s). It now matches all rows in one pass (0.07 s), with the same rules and the same output. Replaces `admin_registration_log()` only. Rollback: `supabase/rollbacks/0033_fast_registration_log.down.sql` |
 | `0034_site_health.sql` | Already live (7 Dec, 22:13 IST). **Admin → Health** and the five-minute health checks (see *Health checks* below): `site_errors` + `log_site_error()` (public, rate-limited, never raises) for errors in visitors' browsers; `health_settings`, `health_runs`, `health_checks`, `health_state`, `health_alerts`; `health_db_checks()`, `record_health_run()`, `health_invoke()` and `health_watchdog()`, scheduled with pg_cron. Also **Admin → Activity**: each row now says what entry the person has (`live_entry_status` PAID / PENDING, `live_entry_due_at`, `live_entry_bib`; a paid entry is preferred), where "Has an entry now" also covered unpaid reservations. Deploy the edge function `health-check` with it. Rollback: `supabase/rollbacks/0034_site_health.down.sql` |
 | `0036_entry_channel.sql` | Already live (13 Dec, 23:50 IST). **Paid via Website / Offline** on every entry and group (`registrations.entry_channel`, `registration_groups.entry_channel`). Website = Razorpay, or a code that made the entry free; Offline = paid to the organisers another way. A fee-bearing entry marked PAID without a Razorpay `pay_...` id (Mark Paid, the status toggle, group Mark Paid, an entry added by hand) is tagged Offline automatically by `_tag_offline_payment()`; change it in Edit Registration → Paid Via. Existing entries tagged by the same rule on the first run. `get_registration_groups()` returns the tag. Admin: Offline badge, Website/Offline filter, offline total under Confirmed Revenue, "Paid Via" column in the CSV export. Rollback: `supabase/rollbacks/0036_entry_channel.down.sql` |
+| `0037_race_results.sql` | Official race results (`race_results`, one row per event and bib, as the timing partner issued them) for **/results** and the finisher certificates at **/results/&lt;bib&gt;**. Replaces 0008's `get_published_results()`, which read finish times from `registrations`; entries are no longer involved, so on-the-spot runners have results too. Nothing is public until `events.results_published` is true (how to load, publish and take down is in the file's header). Rollback: `supabase/rollbacks/0037_race_results.down.sql` |
+| `0038_results_follow_registrations.sql` | The name on **/results** and the certificate follows the paid registration with the same bib, so a correction in Admin → Registrations shows up there by itself. On-the-spot runners without a registration, and names that differ only in capitals, keep the timing partner's. Times, ranks and distances never come from a registration. Replaces `get_published_results()` only. Rollback: `supabase/rollbacks/0038_results_follow_registrations.down.sql` |
 
 0009 is not optional. 0006 removed the old permissive policies by name, which
 missed allow-all policies that had been created outside these migrations. It
@@ -708,10 +710,25 @@ released if unpaid by its deadline (see *Payments*). With it off, submitting
 reserves an entry as `PENDING` with no deadline and says so plainly; an admin
 marks it paid.
 
-**Results stay hidden** until `events.results_published` is set. The page
-previously mixed five hardcoded finishers with randomly generated finish times
-assigned at sign-up, so anyone who had merely registered could look up their bib
-and find a time and a rank waiting for them.
+**Results stay hidden** until Admin → Settings → Race Results is switched to
+Public (`events.results_published`). They live in
+`race_results` (0037), exactly as the timing partner issued them: ranks are never
+recomputed, so a runner missing from the file leaves a gap instead of moving
+everyone below up by one. The public function returns bib, name, category, time
+and overall rank, which is what the Privacy Policy promises and no more; gender
+and age-group ranks are stored for the prize list and only admins can read them.
+0037's header says how to load, correct, publish and take down results.
+
+**Finisher certificates** are at `/results/<bib>` for everyone with a published
+finish. They are drawn in the runner's browser (`src/utils/certificate.js`) over
+ready-made artwork in `public/images/certificate/`, so nothing is generated or
+stored on a server. The name follows the registration with the same bib (0038):
+correct it in Admin → Registrations and the certificate changes with it. The ridge in the artwork is that distance's real elevation profile. To
+change the artwork or add a distance, edit `scripts/certificate-art/` and run
+`python3 scripts/certificate-art/build.py`; a distance without artwork of its own
+gets the plain shoreline version, and a finisher without a chip time gets
+"Finisher" where the time would be. The organisers' logo is the sponsor labelled
+"Organised by" in Admin → Content → Sponsors.
 
 **Bib numbers** come from a series per category, so the number shows the
 race: by default the distance in thousands (5 km → 5001–5999, 21 km →
