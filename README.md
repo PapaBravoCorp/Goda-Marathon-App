@@ -724,11 +724,10 @@ bib or name.
 0037's header says how to load, correct, publish and take down results.
 
 **Finisher certificates** are at `/results/<bib>` for everyone with a published
-finish. The page shows the public result line to anyone, and the certificate
-after the last 4 digits of the runner's phone number, checked in the database
-(0039). A runner who cannot open theirs: correct the phone in Admin →
-Registrations, or, with no registration, set `race_results.phone_last4` (0039's
-header has the line to run). They are drawn in the runner's browser (`src/utils/certificate.js`) over
+finish. Anyone can open them. From 20 to 21 December 2026 they asked for the
+last 4 digits of the runner's phone (0039); that stopped too many runners
+(group entries typed by someone else, spot entries with no phone), so the site
+no longer calls `open_certificate()`. They are drawn in the runner's browser (`src/utils/certificate.js`) over
 ready-made artwork in `public/images/certificate/`, so nothing is generated or
 stored on a server. The name follows the registration with the same bib (0038):
 correct it in Admin → Registrations and the certificate changes with it. The ridge in the artwork is that distance's real elevation profile. To

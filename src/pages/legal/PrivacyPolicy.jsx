@@ -117,7 +117,6 @@ export default function PrivacyPolicy() {
         <li><strong>To keep you safe</strong> on race day, by giving medical and rescue staff your blood group, emergency contact and declared conditions if they need them.</li>
         <li><strong>To contact you</strong> about payment, bib collection, route changes, timings and results.</li>
         <li><strong>To publish results</strong>, which show your bib number, name, category, finish time, gender, age group (up to 39, or 40 and above), and your rank overall, among your gender and in your age group, and nothing else. Your date of birth and age are not shown.</li>
-        <li><strong>To open your finisher certificate</strong>, which asks for the last 4 digits of the phone number you registered with. We check them; they are never shown.</li>
         <li><strong>To meet our obligations</strong> as event organisers, including insurance and any permissions required by local authorities.</li>
         <li><strong>To measure and improve our advertising</strong> on Facebook and Instagram, as described under Advertising measurement above.</li>
       </ul>
