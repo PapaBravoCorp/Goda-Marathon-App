@@ -1,5 +1,5 @@
 -- Tests for 0037_race_results.sql: results are hidden until published, the
--- public sees only what the Privacy Policy says results show, ranks come out
+-- public sees only what the Privacy Policy says results show (see also 0040), ranks come out
 -- as they went in, and nobody but an admin can read or change the table.
 
 \set ON_ERROR_STOP 1
@@ -49,8 +49,9 @@ begin
   perform test.ok((select finish_time is null and finish_status = 'FINISHED'
                      from public.get_published_results('res-2026') where bib = '5001'),
     'a finisher without a chip time is returned without one');
-  perform test.ok(not (to_jsonb(v_row) ?| array['gender', 'age_group', 'gender_rank', 'age_rank']),
-    'gender and age group are not public');
+  -- Gender and age group became public in 0040; tested there.
+  perform test.ok(not (to_jsonb(v_row) ?| array['phone_last4', 'wrong_tries', 'source']),
+    'nothing about the certificate lock or the source file is public');
 
   begin
     perform count(*) from public.race_results;

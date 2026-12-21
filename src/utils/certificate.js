@@ -45,13 +45,32 @@ export function ordinal(n) {
   return `${n}${{ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th'}`;
 }
 
-/** Minutes per kilometre over the whole distance: ("01:23:33", "21") → "3:59" */
-export function averagePace(time, km) {
+// The distance the timing partner divides by. Their "21 km" is a half marathon,
+// so pace and speed here agree with their result sheet to the second.
+const RACE_KM = { 21: 21.0975 };
+const raceKm = (km) => RACE_KM[km] || Number(km);
+
+const seconds = (time) => {
   const parts = String(time || '').split(':').map(Number);
-  const distance = Number(km);
-  if (parts.length !== 3 || parts.some(Number.isNaN) || !(distance > 0)) return null;
-  const seconds = Math.floor((parts[0] * 3600 + parts[1] * 60 + parts[2]) / distance);
-  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+  if (parts.length !== 3 || parts.some(Number.isNaN)) return null;
+  return parts[0] * 3600 + parts[1] * 60 + parts[2];
+};
+
+/** Minutes per kilometre over the whole distance: ("01:23:33", "21") → "3:57" */
+export function averagePace(time, km) {
+  const total = seconds(time);
+  const distance = raceKm(km);
+  if (!total || !(distance > 0)) return null;
+  const perKm = Math.floor(total / distance);
+  return `${Math.floor(perKm / 60)}:${String(perKm % 60).padStart(2, '0')}`;
+}
+
+/** Average speed in km/h, one decimal, cut as the timing partner cuts it: ("01:23:33", "21") → "15.1" */
+export function averageSpeed(time, km) {
+  const total = seconds(time);
+  const distance = raceKm(km);
+  if (!total || !(distance > 0)) return null;
+  return (Math.floor((distance / total) * 36000) / 10).toFixed(1);
 }
 
 function loadImage(src, { crossOrigin } = {}) {
