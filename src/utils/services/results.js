@@ -14,22 +14,6 @@ export const getPublishedResults = async (eventId) => {
 };
 
 /**
- * One finisher's certificate, for the last 4 digits of the runner's phone
- * number (open_certificate, migration 0039).
- *
- * Resolves to { status, certificate?, tries_left? }; status is 'ok', 'wrong',
- * 'too_many', 'no_phone', 'incomplete' or 'not_found'. Throws when the answer
- * could not be fetched.
- */
-export const openCertificate = async (eventId, bib, last4) => {
-  const { data, error } = await supabase.rpc('open_certificate', {
-    p_event_id: eventId, p_bib: bib, p_last4: last4,
-  });
-  if (error) throw error;
-  return data;
-};
-
-/**
  * Admin: how many results are loaded, published or not. Null when the table
  * does not exist yet (migration 0037) or could not be read.
  */

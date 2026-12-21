@@ -17,8 +17,7 @@ import './Results.css';
  *
  * Each distance shows its first three overall and in each prize group (gender
  * and age group, 0040). Everyone finds their own full result by bib or name:
- * time, pace, speed and every rank. Certificates ask for the last 4 digits of
- * the runner's phone number (0039).
+ * time, pace, speed and every rank, and their certificate.
  *
  * Distances that were not chip timed (3 km, 5 km) have finishers without a
  * time or rank: they get no tab or top three, only a certificate, which their
