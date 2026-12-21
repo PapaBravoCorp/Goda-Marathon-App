@@ -273,6 +273,7 @@
   border-top: 1px solid var(--color-border);
 }
 .result-card-ranks dd { font-weight: 700; }
+.result-card-note { margin-top: 10px; font-size: 0.9rem; }
 
 .results-note {
   max-width: 640px;

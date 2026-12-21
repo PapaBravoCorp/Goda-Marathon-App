@@ -19,6 +19,10 @@ import './Results.css';
  * and age group, 0040). Everyone finds their own full result by bib or name:
  * time, pace, speed and every rank. Certificates ask for the last 4 digits of
  * the runner's phone number (0039).
+ *
+ * Distances that were not chip timed (3 km, 5 km) have finishers without a
+ * time or rank: they get no tab or top three, only a certificate, which their
+ * runners reach by the same search.
  */
 
 // The prize groups, in the order the homepage lists them.
@@ -115,6 +119,7 @@ function GroupCard({ group, finishers }) {
 /** One runner's full result, as a search finds it. */
 function ResultCard({ result: r }) {
   const { km, label } = readCategory(r.category);
+  const untimed = !r.finish_time && r.finish_status === 'FINISHED';
   const pace = averagePace(r.finish_time, km);
   const speed = averageSpeed(r.finish_time, km);
   const gender = GENDER_LABELS[r.gender];
@@ -132,8 +137,8 @@ function ResultCard({ result: r }) {
       </div>
       <dl className="result-card-stats">
         <div className="result-card-time">
-          <dt>Finish time</dt>
-          <dd>{timeOrStatus(r)}</dd>
+          <dt>{untimed ? 'Result' : 'Finish time'}</dt>
+          <dd>{untimed ? 'Finisher' : timeOrStatus(r)}</dd>
         </div>
         {pace && <div><dt>Pace</dt><dd>{pace} <span>min/km</span></dd></div>}
         {speed && <div><dt>Speed</dt><dd>{speed} <span>km/h</span></dd></div>}
@@ -145,6 +150,7 @@ function ResultCard({ result: r }) {
           ))}
         </dl>
       )}
+      {untimed && <p className="result-card-note text-muted">This distance was not chip timed, so there is no time or rank.</p>}
       <CertificateLink result={r} />
     </li>
   );
@@ -155,9 +161,10 @@ export default function Results() {
   const [searchTerm, setSearchTerm] = useState('');
   const [chosen, setChosen] = useState(null);
 
-  // Longest distance first, as they are flagged off.
+  // Longest distance first, as they are flagged off. Only timed distances get
+  // a tab: an untimed one has no order to show.
   const categories = useMemo(() => (
-    [...new Set(results.map(r => r.category))]
+    [...new Set(results.filter(r => r.finish_time).map(r => r.category))]
       .map(name => {
         const finishers = results.filter(r => r.category === name && r.finish_status === 'FINISHED');
         // The timing partner's own total, so this agrees with "of 205" on the certificates.
@@ -219,7 +226,7 @@ export default function Results() {
   const matches = term
     ? results.filter(r => r.runner_name.toLowerCase().includes(term) || r.bib.startsWith(term))
     : [];
-  const inDistance = results.filter(r => r.category === active.name && r.finish_status === 'FINISHED');
+  const inDistance = active ? results.filter(r => r.category === active.name && r.finish_status === 'FINISHED') : [];
   const podium = inDistance
     .filter(r => r.category_rank && r.category_rank <= 3)
     .sort((a, b) => a.category_rank - b.category_rank);
@@ -239,8 +246,8 @@ export default function Results() {
       <div className="container">
         <ResultsHeading>
           <p className="text-muted">
-            {eventName}. The first three of every distance and category are below. Search your
-            bib or name for your own time, pace and ranks.
+            {eventName}. The first three of every timed distance and category are below. Search your
+            bib or name for your own time, pace and ranks, or for your 3 km or 5 km certificate.
           </p>
         </ResultsHeading>
 
@@ -282,6 +289,8 @@ export default function Results() {
               </div>
             )}
           </>
+        ) : !active ? (
+          <p className="results-find text-muted">Search your bib or name above for your certificate.</p>
         ) : (
           <>
             <div className="results-tabs" role="group" aria-label="Distance">
