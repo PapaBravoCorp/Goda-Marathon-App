@@ -4,7 +4,7 @@ import { Award, Clock, Loader, Search } from 'lucide-react';
 import Seo from '../components/Seo';
 import DataLoadNotice from '../components/DataLoadNotice';
 import { useRaceResults } from '../utils/useRaceResults';
-import { readCategory } from '../utils/certificate';
+import { averagePace, averageSpeed, ordinal, readCategory } from '../utils/certificate';
 import { CURRENT_EVENT, ORGANISATION } from '../utils/constants';
 import './Results.css';
 
@@ -14,9 +14,24 @@ import './Results.css';
  * Results are a factual record that runners cite, so this page shows only what
  * the timing partner issued (race_results, migration 0037), only once an
  * organiser publishes it, and only what the Privacy Policy says results show.
- * Every finisher has a link to their certificate, which asks for the last 4
- * digits of the runner's phone number (migration 0039).
+ *
+ * Each distance shows its first three overall and in each prize group (gender
+ * and age group, 0040). Everyone finds their own full result by bib or name:
+ * time, pace, speed and every rank. Certificates ask for the last 4 digits of
+ * the runner's phone number (0039).
  */
+
+// The prize groups, in the order the homepage lists them.
+const GROUPS = [
+  { gender: 'Male', age: 'Up to 39', label: 'Men · Up to 39' },
+  { gender: 'Male', age: '40 & above', label: 'Men · 40 & above' },
+  { gender: 'Female', age: 'Up to 39', label: 'Women · Up to 39' },
+  { gender: 'Female', age: '40 & above', label: 'Women · 40 & above' },
+];
+const GENDER_LABELS = { Male: 'Men', Female: 'Women' };
+
+// A name search on two letters matches half the field.
+const MAX_MATCHES = 25;
 
 const STATUS_LABELS = {
   FINISHED: 'Finished',
@@ -31,6 +46,8 @@ const shortDistance = (category) => {
   const { km, label } = readCategory(category);
   return km ? `${km} km` : label;
 };
+
+const rankOf = (rank, total) => (rank ? `${ordinal(rank)} of ${total}` : null);
 
 function CertificateLink({ result }) {
   if (result.finish_status !== 'FINISHED') return null;
@@ -48,6 +65,88 @@ function ResultsHeading({ children }) {
       <h1>Race <span className="accent-text">Results</span></h1>
       {children}
     </header>
+  );
+}
+
+/** First three of a distance, overall. */
+function Podium({ finishers, label }) {
+  if (finishers.length === 0) return null;
+  return (
+    <ol className="podium" aria-label={`First three overall in the ${label}`}>
+      {finishers.map(r => (
+        <li key={r.bib} className={`podium-place podium-place--${r.category_rank}`}>
+          <span className="podium-rank" aria-hidden="true">{r.category_rank}</span>
+          <span className="podium-name">{r.runner_name}</span>
+          <span className="podium-time">{timeOrStatus(r)}</span>
+          <CertificateLink result={r} />
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** First three of one prize group. */
+function GroupCard({ group, finishers }) {
+  const id = `group-${group.gender}-${group.age}`.replace(/\W+/g, '-').toLowerCase();
+  return (
+    <section className="group-card" aria-labelledby={id}>
+      <h3 id={id}>{group.label}</h3>
+      {finishers.length === 0 ? (
+        <p className="text-muted group-empty">No finishers in this group.</p>
+      ) : (
+        <ol className="group-list">
+          {finishers.map(r => (
+            <li key={r.bib} className="group-row">
+              <span className="group-rank"><span className="sr-only">Place </span>{r.age_rank}</span>
+              <span className="group-who">
+                <span className="result-name">{r.runner_name}</span>
+                <span className="result-meta text-muted">Bib {r.bib}</span>
+              </span>
+              <span className="group-time">{timeOrStatus(r)}</span>
+              <CertificateLink result={r} />
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
+  );
+}
+
+/** One runner's full result, as a search finds it. */
+function ResultCard({ result: r }) {
+  const { km, label } = readCategory(r.category);
+  const pace = averagePace(r.finish_time, km);
+  const speed = averageSpeed(r.finish_time, km);
+  const gender = GENDER_LABELS[r.gender];
+  const ranks = [
+    ['Overall', rankOf(r.category_rank, r.category_total)],
+    [gender, rankOf(r.gender_rank, r.gender_total)],
+    [gender && r.age_group && `${gender} · ${r.age_group}`, rankOf(r.age_rank, r.age_total)],
+  ].filter(([name, value]) => name && value);
+
+  return (
+    <li className="result-card">
+      <div className="result-card-head">
+        <h3 className="result-card-name">{r.runner_name}</h3>
+        <p className="text-muted">Bib {r.bib} · {label}</p>
+      </div>
+      <dl className="result-card-stats">
+        <div className="result-card-time">
+          <dt>Finish time</dt>
+          <dd>{timeOrStatus(r)}</dd>
+        </div>
+        {pace && <div><dt>Pace</dt><dd>{pace} <span>min/km</span></dd></div>}
+        {speed && <div><dt>Speed</dt><dd>{speed} <span>km/h</span></dd></div>}
+      </dl>
+      {ranks.length > 0 && (
+        <dl className="result-card-ranks">
+          {ranks.map(([name, value]) => (
+            <div key={name}><dt>{name}</dt><dd>{value}</dd></div>
+          ))}
+        </dl>
+      )}
+      <CertificateLink result={r} />
+    </li>
   );
 }
 
@@ -117,29 +216,37 @@ export default function Results() {
   const term = searchTerm.trim().toLowerCase();
   // A search looks through every distance: a runner types their bib without
   // first checking which tab is open.
-  const shown = term
+  const matches = term
     ? results.filter(r => r.runner_name.toLowerCase().includes(term) || r.bib.startsWith(term))
-    : results.filter(r => r.category === active.name);
-  const podium = term ? [] : shown.filter(r => r.category_rank && r.category_rank <= 3);
-  const rest = shown.filter(r => !podium.includes(r));
+    : [];
+  const inDistance = results.filter(r => r.category === active.name && r.finish_status === 'FINISHED');
+  const podium = inDistance
+    .filter(r => r.category_rank && r.category_rank <= 3)
+    .sort((a, b) => a.category_rank - b.category_rank);
+  const groups = GROUPS.map(group => ({
+    group,
+    finishers: inDistance
+      .filter(r => r.gender === group.gender && r.age_group === group.age && r.age_rank && r.age_rank <= 3)
+      .sort((a, b) => a.age_rank - b.age_rank),
+  }));
 
   return (
     <div className="section" style={{ minHeight: '80vh' }}>
       <Seo
         title={`Results — ${eventName}`}
-        description={`Official finish times, rankings and finisher certificates for ${eventName}.`}
+        description={`Official finish times, category winners and finisher certificates for ${eventName}.`}
       />
       <div className="container">
         <ResultsHeading>
           <p className="text-muted">
-            {eventName}. Find your name or bib. Your certificate opens with the last 4 digits of the
-            phone number you registered with.
+            {eventName}. The first three of every distance and category are below. Search your
+            bib or name for your own time, pace and ranks.
           </p>
         </ResultsHeading>
 
         <div className="results-search">
           <Search size={20} aria-hidden="true" />
-          <label htmlFor="results-search" className="sr-only">Search by bib number or name</label>
+          <label htmlFor="results-search" className="sr-only">Find your result by bib number or name</label>
           <input
             id="results-search"
             type="search"
@@ -151,68 +258,64 @@ export default function Results() {
           />
         </div>
 
-        {!term && (
-          <div className="results-tabs" role="group" aria-label="Distance">
-            {categories.map(c => (
-              <button
-                key={c.name}
-                type="button"
-                className="results-tab"
-                aria-pressed={c.name === active.name}
-                onClick={() => setChosen(c.name)}
-              >
-                {shortDistance(c.name)}
-              </button>
-            ))}
-          </div>
-        )}
-
-        <p className="results-count text-muted" role="status">
-          {term
-            ? `${shown.length} ${shown.length === 1 ? 'result' : 'results'} for “${searchTerm.trim()}”`
-            : `${active.label} · ${active.total} finishers`}
-        </p>
-
-        {podium.length > 0 && (
-          <ol className="podium" aria-label={`First three in the ${active.label}`}>
-            {podium.map(r => (
-              <li key={r.bib} className={`podium-place podium-place--${r.category_rank}`}>
-                <span className="podium-rank" aria-hidden="true">{r.category_rank}</span>
-                <span className="podium-name">{r.runner_name}</span>
-                <span className="podium-time">{timeOrStatus(r)}</span>
-                <CertificateLink result={r} />
-              </li>
-            ))}
-          </ol>
-        )}
-
-        {shown.length > 0 ? rest.length > 0 && (
-          <ul className="result-list" aria-label={term ? 'Search results' : active.label}>
-            {rest.map(r => (
-              <li key={r.bib} className="result-row">
-                <span className="result-rank">
-                  <span className="sr-only">Rank </span>{r.category_rank ?? '—'}
-                </span>
-                <span className="result-who">
-                  <span className="result-name">{r.runner_name}</span>
-                  <span className="result-meta text-muted">
-                    Bib {r.bib}{term ? ` · ${shortDistance(r.category)}` : ''}
-                  </span>
-                </span>
-                <span className={r.finish_time ? 'result-time' : 'result-time result-time--status'}>{timeOrStatus(r)}</span>
-                <CertificateLink result={r} />
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <div className="results-empty glass">
-            <h2>No result for “{searchTerm.trim()}”</h2>
-            <p className="text-muted">
-              Check the number on your bib, or try part of your name. If you finished and
-              your result is missing, write to{' '}
-              <a href={`mailto:${ORGANISATION.email}`}>{ORGANISATION.email}</a> with your bib number.
+        {term ? (
+          <>
+            <p className="results-count text-muted" role="status">
+              {matches.length === 0
+                ? ''
+                : matches.length > MAX_MATCHES
+                  ? `${matches.length} results for “${searchTerm.trim()}”. Showing the first ${MAX_MATCHES}: add more of the name, or use your bib.`
+                  : `${matches.length} ${matches.length === 1 ? 'result' : 'results'} for “${searchTerm.trim()}”`}
             </p>
-          </div>
+            {matches.length > 0 ? (
+              <ul className="result-cards" aria-label="Search results">
+                {matches.slice(0, MAX_MATCHES).map(r => <ResultCard key={r.bib} result={r} />)}
+              </ul>
+            ) : (
+              <div className="results-empty glass">
+                <h2>No result for “{searchTerm.trim()}”</h2>
+                <p className="text-muted">
+                  Check the number on your bib, or try part of your name. If you finished and
+                  your result is missing, write to{' '}
+                  <a href={`mailto:${ORGANISATION.email}`}>{ORGANISATION.email}</a> with your bib number.
+                </p>
+              </div>
+            )}
+          </>
+        ) : (
+          <>
+            <div className="results-tabs" role="group" aria-label="Distance">
+              {categories.map(c => (
+                <button
+                  key={c.name}
+                  type="button"
+                  className="results-tab"
+                  aria-pressed={c.name === active.name}
+                  onClick={() => setChosen(c.name)}
+                >
+                  {shortDistance(c.name)}
+                </button>
+              ))}
+            </div>
+
+            <p className="results-count text-muted" role="status">
+              {active.label} · {active.total} finishers
+            </p>
+
+            <h2 className="results-section-title">Overall</h2>
+            <Podium finishers={podium} label={active.label} />
+
+            <h2 className="results-section-title">By category</h2>
+            <div className="group-grid">
+              {groups.map(({ group, finishers }) => (
+                <GroupCard key={group.label} group={group} finishers={finishers} />
+              ))}
+            </div>
+
+            <p className="results-find text-muted">
+              Not in the top three? Search your bib or name above for your full result.
+            </p>
+          </>
         )}
 
         <p className="results-note text-muted">

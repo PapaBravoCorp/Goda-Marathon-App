@@ -117,6 +117,7 @@ Apply them **in order** in the Supabase SQL editor, or with
 | `0037_race_results.sql` | Official race results (`race_results`, one row per event and bib, as the timing partner issued them) for **/results** and the finisher certificates at **/results/&lt;bib&gt;**. Replaces 0008's `get_published_results()`, which read finish times from `registrations`; entries are no longer involved, so on-the-spot runners have results too. Nothing is public until `events.results_published` is true (how to load, publish and take down is in the file's header). Rollback: `supabase/rollbacks/0037_race_results.down.sql` |
 | `0038_results_follow_registrations.sql` | The name on **/results** and the certificate follows the paid registration with the same bib, so a correction in Admin → Registrations shows up there by itself. On-the-spot runners without a registration, and names that differ only in capitals, keep the timing partner's. Times, ranks and distances never come from a registration. Replaces `get_published_results()` only. Rollback: `supabase/rollbacks/0038_results_follow_registrations.down.sql` |
 | `0039_certificate_lock.sql` | A finisher certificate opens only with the bib and the last 4 digits of the runner's phone (`open_certificate()`): the paid registration's number, or `race_results.phone_last4` when an organiser has set one (runners without a registration). Five wrong tries close a bib for the rest of the hour. The results list stays public. Rollback: `supabase/rollbacks/0039_certificate_lock.down.sql` |
+| `0040_category_results.sql` | Results by gender and age group: `get_published_results()` also returns gender, age group (Up to 39 / 40 & above) and the ranks within them, as the timing partner issued them. **/results** shows the first three overall and in each group per distance; everyone else searches by bib or name for their full result. The Privacy Policy and Terms say so from the same release. Rollback: `supabase/rollbacks/0040_category_results.down.sql` |
 
 0009 is not optional. 0006 removed the old permissive policies by name, which
 missed allow-all policies that had been created outside these migrations. It
@@ -715,9 +716,11 @@ marks it paid.
 Public (`events.results_published`). They live in
 `race_results` (0037), exactly as the timing partner issued them: ranks are never
 recomputed, so a runner missing from the file leaves a gap instead of moving
-everyone below up by one. The public function returns bib, name, category, time
-and overall rank, which is what the Privacy Policy promises and no more; gender
-and age-group ranks are stored for the prize list and only admins can read them.
+everyone below up by one. The public function returns bib, name, category, time,
+gender, age group and the ranks overall, by gender and in the age group (0040),
+which is what the Privacy Policy promises and no more. The page shows the first
+three of each distance and prize group; a runner finds their own full result by
+bib or name.
 0037's header says how to load, correct, publish and take down results.
 
 **Finisher certificates** are at `/results/<bib>` for everyone with a published

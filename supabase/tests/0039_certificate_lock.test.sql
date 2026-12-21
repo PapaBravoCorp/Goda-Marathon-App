@@ -37,7 +37,7 @@ begin
   v := public.open_certificate('loc-2026', '21001', '3210');
   perform test.ok(v->>'status' = 'ok', 'the right digits open it, whatever spaces and +91 the phone was typed with');
   perform test.ok(v->'certificate' = (select to_jsonb(p) from public.get_published_results('loc-2026') p where p.bib = '21001'),
-    'it returns exactly the public result line, so no phone, gender or age group');
+    'it returns exactly the public result line, so no phone');
   perform test.ok(v::text not like '%3210%', 'the digits are not in the answer');
 
   perform test.ok(test.try('21001', '0000') = 'wrong', 'wrong digits do not');

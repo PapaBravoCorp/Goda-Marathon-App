@@ -159,43 +159,67 @@
   .podium-place--3 { order: 3; }
 }
 
-/* ── Everyone ────────────────────────────────────────────────────────────── */
-.result-list {
-  list-style: none;
-  margin: 0 auto;
-  padding: 0;
+/* ── Section titles ──────────────────────────────────────────────────────── */
+.results-section-title {
   max-width: 900px;
+  margin: 8px auto 14px;
+  font-size: 1.5rem;
 }
-.result-row {
+
+/* ── First three of each prize group ─────────────────────────────────────── */
+.group-grid {
+  max-width: 900px;
+  margin: 0 auto;
   display: grid;
-  grid-template-columns: 40px 1fr auto;
+  gap: 14px;
+}
+@media (min-width: 768px) {
+  .group-grid { grid-template-columns: 1fr 1fr; }
+}
+.group-card {
+  padding: 18px 18px 8px;
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border);
+}
+.group-card h3 {
+  font-size: 1.25rem;
+  margin-bottom: 6px;
+}
+.group-empty { padding: 6px 0 12px; }
+.group-list { list-style: none; margin: 0; padding: 0; }
+.group-row {
+  display: grid;
+  grid-template-columns: 32px 1fr auto;
   grid-template-areas: "rank who time" "rank link link";
   align-items: center;
-  column-gap: 12px;
-  padding: 12px 4px 4px;
+  column-gap: 10px;
+  padding: 10px 0 0;
   border-top: 1px solid var(--color-border);
 }
-.result-row:last-child { border-bottom: 1px solid var(--color-border); }
-.result-rank {
+.group-row:first-child { border-top: 0; }
+.group-rank {
   grid-area: rank;
   align-self: start;
   font-family: var(--font-display);
-  font-size: 1.35rem;
+  font-size: 1.6rem;
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--color-primary-text);
+}
+.group-who { grid-area: who; min-width: 0; display: flex; flex-direction: column; }
+.group-time {
+  grid-area: time;
+  align-self: start;
+  font-family: var(--font-display);
+  font-size: 1.3rem;
   font-weight: 700;
-  color: var(--color-text-muted);
   font-variant-numeric: tabular-nums;
 }
-.result-who { grid-area: who; min-width: 0; display: flex; flex-direction: column; }
+.group-row .result-certificate { grid-area: link; justify-self: start; min-height: 40px; }
 .result-name { font-weight: 600; overflow-wrap: anywhere; }
 .result-meta { font-size: 0.85rem; }
-.result-time {
-  grid-area: time;
-  font-family: var(--font-display);
-  font-size: 1.35rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-.result-time--status { font-family: var(--font-family); font-size: 0.9rem; font-weight: 600; color: var(--color-text-muted); }
+
 .result-certificate {
   display: inline-flex;
   align-items: center;
@@ -207,18 +231,48 @@
   text-decoration: none;
 }
 .result-certificate:hover { text-decoration: underline; text-underline-offset: 3px; }
-.result-row .result-certificate { grid-area: link; justify-self: start; }
 
-@media (min-width: 768px) {
-  .result-row {
-    grid-template-columns: 64px 1fr 120px 130px;
-    grid-template-areas: "rank who time link";
-    padding: 8px 12px;
-  }
-  .result-rank { align-self: center; }
-  .result-row .result-certificate { justify-self: end; }
-  .result-time { text-align: right; }
+.results-find {
+  max-width: 640px;
+  margin: 24px auto 0;
+  text-align: center;
+  font-weight: 600;
 }
+
+/* ── One runner's full result ────────────────────────────────────────────── */
+.result-cards {
+  list-style: none;
+  margin: 0 auto;
+  padding: 0;
+  max-width: 640px;
+  display: grid;
+  gap: 14px;
+}
+.result-card {
+  padding: 20px 20px 10px;
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border);
+}
+.result-card-name { font-size: 1.6rem; overflow-wrap: anywhere; }
+.result-card-head p { margin-top: 2px; font-size: 0.92rem; }
+.result-card dl { margin: 0; display: flex; flex-wrap: wrap; gap: 8px 24px; }
+.result-card dt { font-size: 0.8rem; font-weight: 600; color: var(--color-text-muted); }
+.result-card dd { margin: 0; font-variant-numeric: tabular-nums; }
+.result-card-stats { margin-top: 16px !important; align-items: flex-end; }
+.result-card-stats dd {
+  font-family: var(--font-display);
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+.result-card-stats dd span { font-family: var(--font-family); font-size: 0.8rem; font-weight: 500; color: var(--color-text-muted); }
+.result-card-time dd { font-size: 2.2rem; line-height: 1.05; color: var(--color-primary-text); }
+.result-card-ranks {
+  margin-top: 14px !important;
+  padding-top: 14px;
+  border-top: 1px solid var(--color-border);
+}
+.result-card-ranks dd { font-weight: 700; }
 
 .results-note {
   max-width: 640px;

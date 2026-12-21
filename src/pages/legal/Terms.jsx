@@ -18,7 +18,7 @@ export default function Terms() {
     <LegalPage
       title="Terms and Conditions"
       description={`The terms on which ${ORGANISATION.name} accepts entries to the GODA Epic Trail Run.`}
-      lastUpdated="2026-09-21"
+      lastUpdated="2026-12-21"
     >
       <p>
         These terms apply to everyone who registers for the GODA Epic Trail Run,
@@ -102,8 +102,9 @@ export default function Terms() {
       <h2>7. Results</h2>
       <p>
         Results are published once timings are verified, and show bib number, name,
-        category, finish time and rank. We may correct a published result if an
-        error in timing or scoring comes to light.
+        category, finish time, gender, age group (up to 39, or 40 and above), and rank
+        overall, by gender and within the age group. We may correct a published
+        result if an error in timing or scoring comes to light.
       </p>
 
       <h2>8. Photography and media</h2>
