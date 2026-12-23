@@ -9,14 +9,16 @@
  * (/photos?album=<slug>), so keep it short and stable once shared.
  *
  * Sub-folders are included in their album, except a folder that is itself an
- * album here (the "edits" folder sits inside the Vibecam folder, and would
- * otherwise appear twice).
+ * album here (the Highlights folder, "edits", sits inside the Vibecam
+ * folder, and would otherwise appear twice).
  */
 export const PHOTO_ALBUMS = [
+  // The photographers' edited picks: the strongest shots, so they open first.
+  { slug: 'highlights', label: 'Highlights', folderId: '1b4KCCXvpBAyiyUMC2ZYSDhSiFeU8IRp6' },
   { slug: 'vibecam', label: 'Vibecam', folderId: '1GXKgWEhNSS0lsmfLr8koflAI_N2T9zXq' },
   { slug: 'dhurvesh-more', label: 'Dhurvesh More', folderId: '1LRemL4osJ7c332ynvnuUlgWcUxZOcmOn' },
-  { slug: 'edits', label: 'Edits', folderId: '1b4KCCXvpBAyiyUMC2ZYSDhSiFeU8IRp6' },
-  { slug: 'goda-trail', label: 'Goda Trail', folderId: '1E6Vf_0U75HoGbY9am1V0znSsIO_XpeoJ' },
+  // Not listed: the "Goda trail" folder (1E6Vf_0U75HoGbY9am1V0znSsIO_XpeoJ)
+  // holds only drone videos (Horizontal and Vertical), no photos.
 ];
 
 export const findAlbum = (slug) => PHOTO_ALBUMS.find((a) => a.slug === slug);
