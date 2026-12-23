@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import {
   Lock, LogOut, Eye, EyeOff, ShieldCheck, Users, LayoutGrid,
   CalendarClock, Image, Settings, Mail, MessageSquare, Mailbox, AlertTriangle,
-  UsersRound, Tag, Globe, BarChart3, Activity, UserCog, Trophy, HeartPulse,
+  UsersRound, Tag, Globe, BarChart3, Activity, UserCog, Trophy, HeartPulse, Camera,
 } from 'lucide-react';
 import { CURRENT_EVENT } from '../utils/constants';
 import { getCurrentEvent } from '../utils/services/events';
@@ -19,6 +19,7 @@ import CategoryManager from '../components/admin/CategoryManager';
 import PrizeManager from '../components/admin/PrizeManager';
 import ScheduleManager from '../components/admin/ScheduleManager';
 import PastEventsManager from '../components/admin/PastEventsManager';
+import PhotoAlbumManager from '../components/admin/PhotoAlbumManager';
 import EventSettings from '../components/admin/EventSettings';
 import NotificationsManager from '../components/admin/NotificationsManager';
 import ContentManager from '../components/admin/ContentManager';
@@ -142,6 +143,7 @@ const TABS = [
   { id: 'prizes', label: 'Prizes', icon: Trophy },
   { id: 'schedule', label: 'Schedule', icon: CalendarClock },
   { id: 'media', label: 'Past Events', icon: Image },
+  { id: 'photos', label: 'Photos', icon: Camera },
   { id: 'content', label: 'Content', icon: MessageSquare },
   { id: 'website', label: 'Website', icon: Globe },
   { id: 'event', label: 'Settings', icon: Settings },
@@ -298,6 +300,7 @@ export default function Admin() {
         {activeTab === 'prizes' && <PrizeManager eventId={eventId} />}
         {activeTab === 'schedule' && <ScheduleManager eventId={eventId} />}
         {activeTab === 'media' && <PastEventsManager />}
+        {activeTab === 'photos' && <PhotoAlbumManager />}
         {activeTab === 'content' && <ContentManager />}
         {activeTab === 'website' && <WebsiteSettings />}
         {activeTab === 'event' && <EventSettings />}

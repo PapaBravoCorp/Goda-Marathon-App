@@ -11,7 +11,8 @@ import { BrandMark } from './BrandMark';
 
 export default function Footer() {
   // Logo, about line, contact numbers and copyright name: Admin -> Website.
-  const branding = resolveSiteBranding(useSiteSettings());
+  const settingsRow = useSiteSettings();
+  const branding = resolveSiteBranding(settingsRow);
   const [email, setEmail] = useState('');
   const [state, setState] = useState('idle'); // idle | sending | done | error
   const [message, setMessage] = useState('');
@@ -82,7 +83,7 @@ export default function Footer() {
               <li><Link to="/event">Event Details</Link></li>
               <li><Link to="/register">Register</Link></li>
               <li><Link to="/results">Results</Link></li>
-              <li><Link to="/photos">Photos</Link></li>
+              {settingsRow?.photos_page_enabled !== false && <li><Link to="/photos">Photos</Link></li>}
               <li><Link to="/past-events">Past Events</Link></li>
             </ul>
           </div>

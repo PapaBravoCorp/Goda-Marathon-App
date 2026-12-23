@@ -1,21 +1,26 @@
 /**
- * GET /api/photos?album=<slug>
+ * GET /api/photos?folder=<drive folder id>   (or ?album=<slug>)
  *
- * Lists the photos in one GODA 2026 album (a public Google Drive folder, see
- * src/utils/photoAlbums.js) so the /photos page can show them without copying
- * anything into Supabase Storage.
+ * Lists the photos in one album of the /photos page (a public Google Drive
+ * folder) so the page can show them without copying anything into Supabase
+ * Storage.
  *
+ * - Only a folder that is a published album in Admin -> Photos (table
+ *   photo_albums, migration 0041) can be listed, so the route cannot be used
+ *   to read arbitrary Drive folders. Before 0041 runs, or if the albums cannot
+ *   be read, the built-in albums in src/utils/photoAlbums.js are used. When
+ *   the Photos page is switched off in Admin, nothing is listed.
  * - With GOOGLE_DRIVE_API_KEY set (server-side only, never VITE_), folders are
  *   listed with the Drive API. Without it, the route reads Drive's public
  *   embedded folder view, which needs no key but is not an official API and
  *   could change; the key is the sturdier option.
- * - Only the folders in PHOTO_ALBUMS can be listed, so the route cannot be used
- *   to read arbitrary Drive folders on our quota.
  * - Responses are cached at Vercel's edge for an hour (and served stale for a
  *   day while refreshing), so a crowd of runners opening the page costs a
  *   handful of Drive calls, and photos added to a folder appear within the hour.
+ *   The page asks by folder id, so changing an album's link in Admin is a new
+ *   address and shows at once.
  */
-import { PHOTO_ALBUMS, findAlbum } from '../src/utils/photoAlbums.js';
+import { DEFAULT_PHOTO_ALBUMS } from '../src/utils/photoAlbums.js';
 
 const DRIVE_FILES_URL = 'https://www.googleapis.com/drive/v3/files';
 const FOLDER_MIME = 'application/vnd.google-apps.folder';
@@ -184,6 +189,45 @@ function send(res, status, body, cacheControl) {
   res.end(JSON.stringify(body));
 }
 
+const SUPABASE_URL = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
+const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY;
+const CONFIG_TTL_MS = 60 * 1000;
+let configCache = null;
+
+/**
+ * The published albums and the page's on/off switch, read with the public
+ * key, so only what any visitor may see. Falls back to the built-in albums,
+ * page on, when the table or column does not exist yet or Supabase cannot be
+ * reached: the page must not go blank because of the database.
+ */
+export async function loadPhotoConfig({ fetchImpl = fetch, url = SUPABASE_URL, key = SUPABASE_ANON_KEY } = {}) {
+  if (configCache && Date.now() - configCache.at < CONFIG_TTL_MS) return configCache.value;
+
+  let value = { enabled: true, albums: DEFAULT_PHOTO_ALBUMS };
+  if (url && key) {
+    const headers = { apikey: key, Authorization: `Bearer ${key}` };
+    const base = url.replace(/\/+$/, '');
+    try {
+      const [albumsRes, settingsRes] = await Promise.all([
+        fetchImpl(`${base}/rest/v1/photo_albums?select=slug,label,folder_id&is_published=eq.true&order=display_order.asc,created_at.asc`, { headers }),
+        fetchImpl(`${base}/rest/v1/site_settings?select=photos_page_enabled&id=eq.true`, { headers }),
+      ]);
+      if (albumsRes.ok) {
+        const rows = await albumsRes.json();
+        if (Array.isArray(rows)) value = { ...value, albums: rows };
+      }
+      if (settingsRes.ok) {
+        const rows = await settingsRes.json();
+        if (Array.isArray(rows) && rows[0]?.photos_page_enabled === false) value = { ...value, enabled: false };
+      }
+    } catch (err) {
+      console.error('[api/photos] could not read the album list:', err?.message || err);
+    }
+  }
+  configCache = { at: Date.now(), value };
+  return value;
+}
+
 export default async function handler(req, res) {
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     res.setHeader('Allow', 'GET, HEAD');
@@ -191,25 +235,33 @@ export default async function handler(req, res) {
   }
 
   const url = new URL(req.url, 'http://localhost');
-  const album = findAlbum(url.searchParams.get('album') || '');
+  const config = await loadPhotoConfig();
+  if (!config.enabled) {
+    return send(res, 404, { error: 'photos_disabled' }, CACHE_ERROR);
+  }
+
+  const folderParam = url.searchParams.get('folder');
+  const slugParam = url.searchParams.get('album');
+  const album = config.albums.find((a) =>
+    folderParam ? a.folder_id === folderParam : a.slug === slugParam);
   if (!album) {
     return send(res, 404, { error: 'unknown_album' }, CACHE_ERROR);
   }
 
   const apiKey = process.env.GOOGLE_DRIVE_API_KEY || undefined;
 
-  const cached = memoryCache.get(album.slug);
+  const cached = memoryCache.get(album.folder_id);
   if (cached && Date.now() - cached.at < MEMORY_TTL_MS) {
     return send(res, 200, cached.body, CACHE_OK);
   }
 
   try {
-    const photos = await listAlbumPhotos(album.folderId, {
+    const photos = await listAlbumPhotos(album.folder_id, {
       apiKey,
-      skipFolderIds: PHOTO_ALBUMS.filter((a) => a.slug !== album.slug).map((a) => a.folderId),
+      skipFolderIds: config.albums.filter((a) => a.folder_id !== album.folder_id).map((a) => a.folder_id),
     });
     const body = { album: album.slug, source: apiKey ? 'api' : 'embed', count: photos.length, photos };
-    memoryCache.set(album.slug, { at: Date.now(), body });
+    memoryCache.set(album.folder_id, { at: Date.now(), body });
     return send(res, 200, body, CACHE_OK);
   } catch (err) {
     console.error(`[api/photos] ${album.slug}:`, err?.message || err);

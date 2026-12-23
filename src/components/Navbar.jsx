@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { getCurrentEvent } from '../utils/services/events';
 import { ThemeToggle } from './ThemeToggle';
 import { BrandMark } from './BrandMark';
+import { useSiteSettings } from '../utils/useSiteSettings';
 import './Navbar.css';
 
 const NAV_ITEMS = [
@@ -20,6 +21,11 @@ export default function Navbar() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [registrationOpen, setRegistrationOpen] = useState(true);
   const location = useLocation();
+  // Admin -> Photos can switch the Photos page off; its link goes with it.
+  const settings = useSiteSettings();
+  const navItems = settings?.photos_page_enabled === false
+    ? NAV_ITEMS.filter(item => item.to !== '/photos')
+    : NAV_ITEMS;
 
   useEffect(() => {
     const handleScroll = () => {
@@ -113,7 +119,7 @@ export default function Navbar() {
           </Link>
 
           <div className="nav-links">
-            {NAV_ITEMS.map(item => {
+            {navItems.map(item => {
               const isActive = location.pathname === item.to;
               return (
                 <Link
@@ -185,7 +191,7 @@ export default function Navbar() {
             {/* Driven by the same NAV_ITEMS as the desktop bar, so a new route
                 is added in one place instead of two. */}
             <nav className="flex flex-col gap-6 text-2xl font-bold" aria-label="Main">
-              {NAV_ITEMS.map(item => (
+              {navItems.map(item => (
                 <Link
                   key={item.to}
                   to={item.to}
