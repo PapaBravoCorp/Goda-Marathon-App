@@ -1,0 +1,87 @@
+/* GODA 2026 photos. Builds on the Past Events gallery styles (PastEvents.css). */
+
+.ph-count {
+  text-align: center;
+  font-size: 0.9rem;
+  margin-bottom: 1.25rem;
+}
+
+/* Holds the photo's own shape while its thumbnail loads, so the masonry does not jump. */
+.ph-tile-frame {
+  display: block;
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+}
+
+.ph-tile-frame img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ph-tile-skeleton {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  aspect-ratio: auto;
+  border-radius: 0;
+}
+
+.ph-tile-failed {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 1rem;
+  text-align: center;
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+  text-decoration: none;
+}
+
+.ph-more {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0 0 3rem;
+  font-size: 0.9rem;
+}
+
+.ph-lightbox-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  font-size: 0.85rem;
+  text-decoration: none;
+  min-height: 36px;
+}
+
+.ph-lightbox-action:hover,
+.ph-lightbox-action:focus-visible {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+/* Drive's own folder grid, shown until the Drive API key is set or if Drive fails. */
+.ph-fallback {
+  margin-bottom: 3rem;
+  text-align: center;
+}
+
+.ph-fallback iframe {
+  width: 100%;
+  height: 70vh;
+  min-height: 420px;
+  border: 1px solid rgba(var(--color-fg-rgb), 0.1);
+  border-radius: 12px;
+  background: #fff;
+  margin-bottom: 1rem;
+}

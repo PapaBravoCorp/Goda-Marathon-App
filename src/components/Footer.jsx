@@ -82,6 +82,7 @@ export default function Footer() {
               <li><Link to="/event">Event Details</Link></li>
               <li><Link to="/register">Register</Link></li>
               <li><Link to="/results">Results</Link></li>
+              <li><Link to="/photos">Photos</Link></li>
               <li><Link to="/past-events">Past Events</Link></li>
             </ul>
           </div>
