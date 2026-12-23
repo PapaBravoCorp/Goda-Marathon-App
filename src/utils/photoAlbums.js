@@ -3,7 +3,7 @@
  *
  * Each album is a Drive folder the photographers shared with "Anyone with the
  * link can view". Nothing is copied into Supabase Storage: /api/photos lists a
- * folder with the Drive API and the page loads Drive's own resized thumbnails.
+ * folder on Drive and the page loads Drive's own resized thumbnails.
  *
  * To add, rename or reorder an album, edit this list. The slug goes in the URL
  * (/photos?album=<slug>), so keep it short and stable once shared.
@@ -21,17 +21,9 @@ export const PHOTO_ALBUMS = [
 
 export const findAlbum = (slug) => PHOTO_ALBUMS.find((a) => a.slug === slug);
 
-export const driveFolderUrl = (folderId) => `https://drive.google.com/drive/folders/${folderId}`;
-
 // Drive resizes on its side, so a phone never downloads the ~20 MB originals.
 export const driveThumbnailUrl = (fileId, width = 800) =>
   `https://drive.google.com/thumbnail?id=${encodeURIComponent(fileId)}&sz=w${width}`;
 
-export const driveFileUrl = (fileId) => `https://drive.google.com/file/d/${encodeURIComponent(fileId)}/view`;
-
 export const driveDownloadUrl = (fileId) =>
   `https://drive.google.com/uc?export=download&id=${encodeURIComponent(fileId)}`;
-
-// Drive's own thumbnail grid, used when the API route is not set up yet or fails.
-export const driveEmbedUrl = (folderId) =>
-  `https://drive.google.com/embeddedfolderview?id=${encodeURIComponent(folderId)}#grid`;

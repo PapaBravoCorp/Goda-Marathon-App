@@ -5,8 +5,10 @@
  * src/utils/photoAlbums.js) so the /photos page can show them without copying
  * anything into Supabase Storage.
  *
- * - The Drive API key lives only here, in the GOOGLE_DRIVE_API_KEY environment
- *   variable. It is never sent to the browser. Do not prefix it with VITE_.
+ * - With GOOGLE_DRIVE_API_KEY set (server-side only, never VITE_), folders are
+ *   listed with the Drive API. Without it, the route reads Drive's public
+ *   embedded folder view, which needs no key but is not an official API and
+ *   could change; the key is the sturdier option.
  * - Only the folders in PHOTO_ALBUMS can be listed, so the route cannot be used
  *   to read arbitrary Drive folders on our quota.
  * - Responses are cached at Vercel's edge for an hour (and served stale for a
@@ -37,7 +39,7 @@ class DriveError extends Error {
   }
 }
 
-async function listChildren(folderId, apiKey, fetchImpl) {
+async function listChildrenViaApi(folderId, apiKey, fetchImpl) {
   const items = [];
   let pageToken;
   do {
@@ -64,10 +66,74 @@ async function listChildren(folderId, apiKey, fetchImpl) {
       throw new DriveError(`Drive returned ${res.status}${reason ? `: ${reason}` : ''}`, res.status);
     }
     const body = await res.json();
-    items.push(...(body.files || []));
+    for (const f of body.files || []) {
+      if (f.mimeType === FOLDER_MIME) {
+        items.push({ kind: 'folder', id: f.id, name: f.name });
+      } else if (typeof f.mimeType === 'string' && f.mimeType.startsWith('image/')) {
+        const meta = f.imageMediaMetadata || {};
+        // A portrait photo often arrives as landscape pixels plus a rotation
+        // flag; Drive's thumbnail is already upright.
+        const sideways = meta.rotation === 1 || meta.rotation === 3;
+        items.push({
+          kind: 'image',
+          id: f.id,
+          name: f.name,
+          width: (sideways ? meta.height : meta.width) || null,
+          height: (sideways ? meta.width : meta.height) || null,
+        });
+      }
+    }
     pageToken = body.nextPageToken;
   } while (pageToken);
   return items;
+}
+
+const EMBED_URL = 'https://drive.google.com/embeddedfolderview';
+const IMAGE_EXT = /\.(jpe?g|png|webp|heic|heif|gif|tiff?)$/i;
+
+const decodeEntities = (text) =>
+  text
+    .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCharCode(parseInt(n, 16)))
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&amp;/g, '&');
+
+/**
+ * Reads the entries out of Drive's embedded folder view HTML. Each entry is a
+ * `flip-entry` block whose link goes to /file/d/<id> (a file) or
+ * /drive/folders/<id> (a sub-folder), with the name in `flip-entry-title`.
+ */
+export function parseEmbeddedFolder(html) {
+  const items = [];
+  const blocks = html.split(/class="flip-entry"/).slice(1);
+  for (const block of blocks) {
+    const href = (block.match(/href="([^"]+)"/) || [])[1] || '';
+    const name = decodeEntities(((block.match(/flip-entry-title">([^<]*)</) || [])[1] || '').trim());
+    const folder = href.match(/\/drive\/(?:u\/\d+\/)?folders\/([\w-]+)/);
+    const file = href.match(/\/file\/d\/([\w-]+)/);
+    if (folder) {
+      items.push({ kind: 'folder', id: folder[1], name });
+    } else if (file && IMAGE_EXT.test(name)) {
+      items.push({ kind: 'image', id: file[1], name, width: null, height: null });
+    }
+  }
+  return items;
+}
+
+async function listChildrenViaEmbed(folderId, fetchImpl) {
+  const res = await fetchImpl(`${EMBED_URL}?id=${encodeURIComponent(folderId)}`, {
+    headers: { 'Accept-Language': 'en' },
+  });
+  if (!res.ok) throw new DriveError(`Drive folder view returned ${res.status}`, res.status);
+  const html = await res.text();
+  if (!html.includes('flip-entry') && !html.includes('folder-view')) {
+    // A sign-in or error page, not the folder.
+    throw new DriveError('Drive folder view did not return a folder', 502);
+  }
+  return parseEmbeddedFolder(html);
 }
 
 const byName = (a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' });
@@ -75,9 +141,12 @@ const byName = (a, b) => a.name.localeCompare(b.name, undefined, { numeric: true
 /**
  * Every image in the folder and its sub-folders, sub-folders after the
  * folder's own photos. Folders listed in `skipFolderIds` (other albums) are
- * left out.
+ * left out. Uses the Drive API when `apiKey` is given, else the embedded view.
  */
 export async function listAlbumPhotos(folderId, { apiKey, skipFolderIds = [], fetchImpl = fetch } = {}) {
+  const listChildren = apiKey
+    ? (id) => listChildrenViaApi(id, apiKey, fetchImpl)
+    : (id) => listChildrenViaEmbed(id, fetchImpl);
   const skip = new Set(skipFolderIds);
   const seen = new Set([folderId]);
   const queue = [{ id: folderId, depth: 0 }];
@@ -87,27 +156,16 @@ export async function listAlbumPhotos(folderId, { apiKey, skipFolderIds = [], fe
   while (queue.length > 0 && foldersRead < MAX_FOLDERS && photos.length < MAX_PHOTOS) {
     const { id, depth } = queue.shift();
     foldersRead += 1;
-    const children = await listChildren(id, apiKey, fetchImpl);
+    const children = await listChildren(id);
 
     children
-      .filter((f) => typeof f.mimeType === 'string' && f.mimeType.startsWith('image/'))
+      .filter((f) => f.kind === 'image')
       .sort(byName)
-      .forEach((f) => {
-        const meta = f.imageMediaMetadata || {};
-        // A photo taken in portrait often arrives as landscape pixels plus a
-        // rotation flag; Drive's thumbnail is already upright.
-        const sideways = meta.rotation === 1 || meta.rotation === 3;
-        photos.push({
-          id: f.id,
-          name: f.name,
-          width: (sideways ? meta.height : meta.width) || null,
-          height: (sideways ? meta.width : meta.height) || null,
-        });
-      });
+      .forEach(({ id: fileId, name, width, height }) => photos.push({ id: fileId, name, width, height }));
 
     if (depth < MAX_DEPTH) {
       children
-        .filter((f) => f.mimeType === FOLDER_MIME && !skip.has(f.id) && !seen.has(f.id))
+        .filter((f) => f.kind === 'folder' && !skip.has(f.id) && !seen.has(f.id))
         .sort(byName)
         .forEach((f) => {
           seen.add(f.id);
@@ -138,11 +196,7 @@ export default async function handler(req, res) {
     return send(res, 404, { error: 'unknown_album' }, CACHE_ERROR);
   }
 
-  const apiKey = process.env.GOOGLE_DRIVE_API_KEY;
-  if (!apiKey) {
-    // The page falls back to Drive's own folder view in this case.
-    return send(res, 503, { error: 'not_configured', album: album.slug }, CACHE_ERROR);
-  }
+  const apiKey = process.env.GOOGLE_DRIVE_API_KEY || undefined;
 
   const cached = memoryCache.get(album.slug);
   if (cached && Date.now() - cached.at < MEMORY_TTL_MS) {
@@ -154,7 +208,7 @@ export default async function handler(req, res) {
       apiKey,
       skipFolderIds: PHOTO_ALBUMS.filter((a) => a.slug !== album.slug).map((a) => a.folderId),
     });
-    const body = { album: album.slug, count: photos.length, photos };
+    const body = { album: album.slug, source: apiKey ? 'api' : 'embed', count: photos.length, photos };
     memoryCache.set(album.slug, { at: Date.now(), body });
     return send(res, 200, body, CACHE_OK);
   } catch (err) {
