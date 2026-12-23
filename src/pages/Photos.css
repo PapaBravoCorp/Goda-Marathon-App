@@ -1,0 +1,260 @@
+/* GODA 2026 photos: a clean, edge-to-edge photo grid with a full-screen viewer. */
+
+.ph-page {
+  padding: 2rem 0 3rem;
+  min-height: 100vh;
+}
+
+.ph-header {
+  text-align: center;
+  padding: 0 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.ph-title {
+  font-size: clamp(1.75rem, 4vw, 2.75rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+
+.ph-subtitle {
+  margin: 0.5rem 0 0;
+  font-size: 0.95rem;
+}
+
+/* Album tabs: quiet text tabs with an underline, scrolling sideways on a phone. */
+.ph-tabs {
+  display: flex;
+  justify-content: center;
+  gap: 0.25rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 0 1rem;
+  margin-bottom: 1.25rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.ph-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.ph-tab {
+  flex: 0 0 auto;
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  padding: 0.75rem 1rem;
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  min-height: 44px;
+  transition: color 0.2s, border-color 0.2s;
+}
+
+.ph-tab:hover {
+  color: inherit;
+}
+
+.ph-tab.is-active {
+  color: inherit;
+  border-bottom-color: var(--color-primary);
+}
+
+@media (max-width: 639px) {
+  .ph-tabs {
+    justify-content: flex-start;
+  }
+}
+
+/* The grid: square tiles, hairline gaps, nothing but photos. */
+.ph-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2px;
+  max-width: 1600px;
+  margin: 0 auto;
+}
+
+@media (min-width: 640px) {
+  .ph-grid {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+    padding: 0 4px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .ph-grid {
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+    padding: 0 6px;
+  }
+}
+
+.ph-tile {
+  position: relative;
+  display: block;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  padding: 0;
+  border: none;
+  background: rgba(var(--color-fg-rgb), 0.06);
+  cursor: zoom-in;
+}
+
+.ph-tile img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  opacity: 0;
+  transition: opacity 0.35s ease, transform 0.4s ease;
+}
+
+.ph-tile.is-loaded img {
+  opacity: 1;
+}
+
+@media (hover: hover) {
+  .ph-tile:hover img {
+    transform: scale(1.04);
+  }
+}
+
+.ph-tile:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: -3px;
+}
+
+.ph-tile--skeleton {
+  cursor: default;
+  background: linear-gradient(
+    100deg,
+    rgba(var(--color-fg-rgb), 0.04) 30%,
+    rgba(var(--color-fg-rgb), 0.09) 50%,
+    rgba(var(--color-fg-rgb), 0.04) 70%
+  );
+  background-size: 200% 100%;
+  animation: pe-shimmer 1.4s ease-in-out infinite;
+}
+
+.ph-sentinel {
+  height: 1px;
+}
+
+.ph-message {
+  text-align: center;
+  padding: 4rem 1rem;
+}
+
+/* Full-screen viewer. */
+.ph-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  background: #000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: fadeIn 0.2s ease;
+}
+
+.ph-lightbox-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: max(0.75rem, env(safe-area-inset-top)) 1rem 0.75rem;
+  color: #fff;
+  z-index: 2;
+  background: linear-gradient(rgba(0, 0, 0, 0.55), transparent);
+}
+
+.ph-lightbox-count {
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.85;
+}
+
+.ph-lightbox-tools {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.ph-lightbox-btn {
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: none;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.ph-lightbox-btn:hover,
+.ph-lightbox-btn:focus-visible {
+  background: rgba(255, 255, 255, 0.25);
+}
+
+.ph-lightbox-stage {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 64px 0 24px;
+}
+
+.ph-lightbox-img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  background-size: contain;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+.ph-lightbox-prev,
+.ph-lightbox-next {
+  z-index: 2;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.ph-lightbox-prev {
+  left: 12px;
+}
+
+.ph-lightbox-next {
+  right: 12px;
+}
+
+@media (max-width: 639px) {
+  /* Swipe instead; the arrows would sit on the photo. */
+  .ph-lightbox-prev,
+  .ph-lightbox-next {
+    display: none;
+  }
+}
+
+@media (min-width: 1024px) {
+  .ph-lightbox-stage {
+    padding: 72px 80px 32px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ph-tile--skeleton { animation: none; }
+  .ph-tile img { transition: none; }
+}

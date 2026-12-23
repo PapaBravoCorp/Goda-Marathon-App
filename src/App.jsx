@@ -32,6 +32,9 @@ const Admin = lazy(() => import('./pages/Admin'));
 // styling is dead weight for the great majority of visitors, who enter alone.
 const GroupRegister = lazy(() => import('./pages/Register/Group'));
 
+// A photo grid fed from Google Drive; only visitors who open it pay for it.
+const Photos = lazy(() => import('./pages/Photos'));
+
 // Opened from /results by the runner it belongs to, never on the way in.
 const Certificate = lazy(() => import('./pages/Certificate'));
 
@@ -87,6 +90,7 @@ export default function App() {
                 <Route path="/past-events" element={<PastEvents />} />
                 <Route path="/results" element={<Results />} />
                 <Route path="/results/:bib" element={<Certificate />} />
+                <Route path="/photos" element={<Photos />} />
                 <Route path="/admin" element={<Admin />} />
 
                 <Route path="/privacy-policy" element={<PrivacyPolicy />} />

@@ -643,6 +643,25 @@ defaults to v26.0; override with `META_GRAPH_VERSION`.
 
 ---
 
+## Event photos (Google Drive)
+
+`/photos` shows the GODA 2026 photographers' Google Drive folders as a plain
+photo grid with a full-screen viewer. Nothing is copied into Supabase Storage.
+
+- The albums (one tab each) are listed in `src/utils/photoAlbums.js`. Each is a
+  Drive folder shared as **Anyone with the link can view**. Sub-folders are
+  included, except one that is itself an album.
+- `api/photos.js` is a Vercel function that lists a folder and caches the list
+  at the edge for an hour, so new uploads show up within the hour. Tiles load
+  `drive.google.com/thumbnail`, resized by Drive.
+- **No key needed to start.** Without `GOOGLE_DRIVE_API_KEY`, the route reads
+  Drive's public embedded folder view. That works, but it is not an official
+  API and Google could change it. For a sturdier setup, add a Google Cloud API
+  key restricted to the Google Drive API (application restrictions: None) as
+  the Vercel env var `GOOGLE_DRIVE_API_KEY` (no `VITE_` prefix). The route then
+  uses the Drive API instead.
+- `npm run dev` does not run `api/`. Use `vercel dev` to try the full page locally.
+
 ## Go-live checklist
 
 ### Blocking
