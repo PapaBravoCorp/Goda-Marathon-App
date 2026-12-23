@@ -43,6 +43,9 @@ const Terms = lazy(() => import('./pages/legal/Terms'));
 const RefundPolicy = lazy(() => import('./pages/legal/RefundPolicy'));
 const Contact = lazy(() => import('./pages/legal/Contact'));
 
+// Read once by a minority of visitors, so it waits until someone opens it.
+const About = lazy(() => import('./pages/About'));
+
 /**
  * A PageView (and, on key pages, a ViewContent) for every route, not only the
  * first page the visitor opened. See utils/analytics.js.
@@ -91,6 +94,7 @@ export default function App() {
                 <Route path="/results" element={<Results />} />
                 <Route path="/results/:bib" element={<Certificate />} />
                 <Route path="/photos" element={<Photos />} />
+                <Route path="/about" element={<About />} />
                 <Route path="/admin" element={<Admin />} />
 
                 <Route path="/privacy-policy" element={<PrivacyPolicy />} />
