@@ -13,6 +13,12 @@ import { getRegistrationLog } from '../../utils/services/registrationLog';
  *
  * "Needs follow-up" lists people whose latest attempt failed and who still
  * have no live entry: the ones to call.
+ *
+ * Times are when it happened on the runner's phone. A phone that cannot reach
+ * the site keeps its log and sends it on the next visit -- on 7 Dec, failures
+ * from the morning outage arrived that evening and looked new -- so a row that
+ * arrived late says so. A failed row also says what entry the person has now:
+ * paid, or an unpaid reservation and when it lapses (0034).
  */
 
 const PAGE = 50;
@@ -72,6 +78,50 @@ const when = (iso) => iso
     })
   : '';
 
+const timeOnly = (iso) => iso
+  ? new Date(iso).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })
+  : '';
+
+/** When it happened: the runner's phone clock, else when it reached us. */
+const happenedAt = (r) => r.client_at || r.created_at;
+
+/** Minutes between happening and arriving, when it was queued on the phone. */
+function lateBy(r) {
+  if (!r.client_at || !r.created_at) return 0;
+  const minutes = Math.round((Date.parse(r.created_at) - Date.parse(r.client_at)) / 60000);
+  return minutes >= 5 ? minutes : 0;
+}
+
+const duration = (minutes) => {
+  if (minutes < 60) return `${minutes} min`;
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  return m ? `${h} h ${m} min` : `${h} h`;
+};
+
+/**
+ * What a person with a failed attempt has now. "Has an entry now" used to
+ * cover an unpaid reservation too, so people who never paid looked sorted.
+ */
+function entryBadge(row) {
+  if (!row.has_live_entry) return { cls: 'admin-badge-cancelled', label: 'No entry yet' };
+  const other = row.live_entry_email && row.live_entry_email !== row.email ? row.live_entry_email : null;
+  if (row.live_entry_status === 'PAID') {
+    const bib = row.live_entry_bib ? ` · bib ${row.live_entry_bib}` : '';
+    return { cls: 'admin-badge-paid', label: other ? `Paid as ${other}${bib}` : `Paid entry${bib}` };
+  }
+  if (row.live_entry_status === 'PENDING') {
+    const due = row.live_entry_due_at ? Date.parse(row.live_entry_due_at) : null;
+    const who = other ? ` as ${other}` : '';
+    if (due && due > Date.now()) {
+      return { cls: 'admin-badge-pending', label: `Unpaid${who} · held till ${timeOnly(row.live_entry_due_at)}` };
+    }
+    return { cls: 'admin-badge-pending', label: `Unpaid entry${who}` };
+  }
+  // Older rows (before 0034) carry no status.
+  return { cls: 'admin-badge-paid', label: other ? `Got in as ${other}` : 'Has an entry now' };
+}
+
 const money = (n) => (n == null ? '' : `₹${Number(n).toLocaleString('en-IN')}`);
 
 const fullName = (r) => [r.first_name, r.last_name].filter(Boolean).join(' ');
@@ -108,7 +158,8 @@ function Details({ row, onSameBrowser }) {
     ['Amount', money(row.amount)],
     ['Registration id', row.registration_id],
     ['Group id', row.group_id],
-    ['Browser time', row.client_at && row.client_at !== row.created_at ? when(row.client_at) : ''],
+    ['Happened', row.client_at ? `${when(row.client_at)} (runner's phone clock)` : ''],
+    ['Reached us', when(row.created_at) + (lateBy(row) ? ` — ${duration(lateBy(row))} later: the phone could not reach the site and sent it on the next visit` : '')],
     ['Device', row.user_agent],
     ['Page', row.page],
     ['Extra', row.context && Object.keys(row.context).length ? JSON.stringify(row.context) : ''],
@@ -196,7 +247,7 @@ export default function RegistrationLog({ eventId }) {
     try {
       const res = await getRegistrationLog(eventId, { stuckOnly: true, limit: 500 });
       const lines = (res.rows || []).map(r =>
-        [fullName(r), r.email, r.phone, CODE_LABELS[r.code] || r.code, when(r.created_at)]
+        [fullName(r), r.email, r.phone, CODE_LABELS[r.code] || r.code, when(happenedAt(r))]
           .filter(Boolean).join('\t'));
       await navigator.clipboard.writeText(['Name\tEmail\tPhone\tLast problem\tWhen', ...lines].join('\n'));
       setNotice({ type: 'success', message: `Copied ${lines.length} ${lines.length === 1 ? 'person' : 'people'} — paste into a spreadsheet or message.` });
@@ -226,6 +277,8 @@ export default function RegistrationLog({ eventId }) {
         Every attempt to register, as the runner&apos;s browser saw it: submits that worked or failed (with the
         database&apos;s own error), payment results, cancelled reservations, and people stopped because their
         email was already taken. A failed attempt never reaches the Registrations tab, so this is where it shows.
+        Times are when it happened on the runner&apos;s phone; <strong>Arrived late</strong> marks one the phone
+        sent later, after it could not reach the site.
       </p>
 
       {summary.stuck > 0 && (
@@ -321,21 +374,24 @@ export default function RegistrationLog({ eventId }) {
                   <span className={`admin-badge ${badge.cls}`}>{badge.label}</span>
                 </div>
                 <div className="admin-email-log-meta admin-delivery-meta">
-                  <span>{when(row.created_at)}</span>
+                  <span title={`Reached us ${when(row.created_at)}`}>{when(happenedAt(row))}</span>
+                  {lateBy(row) > 0 && (
+                    <span
+                      className="admin-badge admin-badge-neutral"
+                      title={`Happened ${when(row.client_at)}, reached us ${when(row.created_at)}. The phone could not reach the site at the time and sent this on the next visit.`}
+                    >
+                      Arrived {duration(lateBy(row))} late
+                    </span>
+                  )}
                   <span>{row.flow === 'GROUP' ? 'Group' : 'Solo'} · {STAGES[row.stage] || row.stage}</span>
                   {row.code && <span>{CODE_LABELS[row.code] || row.code}</span>}
                   {row.category && <span>{row.category}</span>}
                   {row.amount != null && <span>{money(row.amount)}</span>}
                   {row.user_agent && <span>{device(row.user_agent)}</span>}
-                  {row.status === 'FAILED' && row.email && (
-                    <span className={`admin-badge ${row.has_live_entry ? 'admin-badge-paid' : 'admin-badge-cancelled'}`}>
-                      {!row.has_live_entry
-                        ? 'No entry yet'
-                        : row.live_entry_email && row.live_entry_email !== row.email
-                          ? `Got in as ${row.live_entry_email}`
-                          : 'Has an entry now'}
-                    </span>
-                  )}
+                  {row.status === 'FAILED' && row.email && (() => {
+                    const entry = entryBadge(row);
+                    return <span className={`admin-badge ${entry.cls}`}>{entry.label}</span>;
+                  })()}
                 </div>
                 {(row.error_message || row.shown_message) && row.status !== 'OK' && (
                   <div className={`admin-delivery-error ${row.status === 'FAILED' ? '' : 'is-info'}`}>

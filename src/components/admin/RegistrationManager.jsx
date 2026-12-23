@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Download, Users, IndianRupee, Activity, Search, Filter, RefreshCw, Edit3, CheckSquare, Square, XCircle, AlertTriangle, Trash2 } from 'lucide-react';
-import { getRegistrations, getStats, exportToCSV, updateRegistration, cancelRegistration, bulkUpdatePaymentStatus, bulkCancelRegistrations, deleteRegistrations } from '../../utils/services/registrations';
+import { getRegistrations, getStats, exportToCSV, updateRegistration, cancelRegistration, bulkUpdatePaymentStatus, bulkCancelRegistrations, deleteRegistrations, channelLabel } from '../../utils/services/registrations';
 import { describeSaveError } from '../../utils/services/errors';
 import { getEventCategories } from '../../utils/services/categories';
 import { getPaymentIssues } from '../../utils/services/payments';
@@ -17,6 +17,7 @@ export default function RegistrationManager({ eventSlug, eventUuid }) {
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
+  const [channelFilter, setChannelFilter] = useState('');
   const [selectedIds, setSelectedIds] = useState(new Set());
   const [editingReg, setEditingReg] = useState(null);
   const [currentPage, setCurrentPage] = useState(0);
@@ -31,7 +32,7 @@ export default function RegistrationManager({ eventSlug, eventUuid }) {
   }, [searchTerm]);
 
   // Reset to page 0 when filters change
-  useEffect(() => { setCurrentPage(0); }, [debouncedSearch, categoryFilter, statusFilter]);
+  useEffect(() => { setCurrentPage(0); }, [debouncedSearch, categoryFilter, statusFilter, channelFilter]);
 
   const fetchData = useCallback(async () => {
     setIsLoading(true);
@@ -42,6 +43,7 @@ export default function RegistrationManager({ eventSlug, eventUuid }) {
         search: debouncedSearch || undefined,
         category: categoryFilter || undefined,
         status: statusFilter || undefined,
+        channel: channelFilter || undefined,
       };
 
       const [result, statsData, cats, issues] = await Promise.all([
@@ -61,7 +63,7 @@ export default function RegistrationManager({ eventSlug, eventUuid }) {
     } finally {
       setIsLoading(false);
     }
-  }, [eventSlug, eventUuid, currentPage, debouncedSearch, categoryFilter, statusFilter]);
+  }, [eventSlug, eventUuid, currentPage, debouncedSearch, categoryFilter, statusFilter, channelFilter]);
 
   // Declared after fetchData on purpose: a dependency array is evaluated during
   // render, so referencing it above its own `const` would throw.
@@ -69,7 +71,13 @@ export default function RegistrationManager({ eventSlug, eventUuid }) {
 
   const [exportMsg, setExportMsg] = useState('');
   const handleExport = async () => {
-    const result = await exportToCSV(eventSlug);
+    // Same filters as the table, so a "Paid" export holds only paid entries.
+    const result = await exportToCSV(eventSlug, {
+      search: debouncedSearch || undefined,
+      category: categoryFilter || undefined,
+      status: statusFilter || undefined,
+      channel: channelFilter || undefined,
+    });
     // The service used to call alert() from inside a data layer. It now
     // reports back and the component decides how to say it.
     setExportMsg(result.ok ? `Exported ${result.count} registrations.` : result.message);
@@ -196,6 +204,14 @@ export default function RegistrationManager({ eventSlug, eventUuid }) {
     return <span className={`admin-badge ${cls}`}>{status}</span>;
   };
 
+  // Paid outside the site (migration 0036). Website entries carry no badge:
+  // they are the default, and the badge is there to make the others stand out.
+  const offlineBadge = (row) => (
+    row.entry_channel === 'OFFLINE'
+      ? <span className="admin-badge admin-badge-offline" title="Paid outside the website (not through Razorpay)">Offline</span>
+      : null
+  );
+
   const categoryOptions = categories.length > 0
     ? categories.map(c => c.name)
     : [...new Set(registrations.map(r => r.category))];
@@ -241,7 +257,12 @@ export default function RegistrationManager({ eventSlug, eventUuid }) {
           <div className="admin-stat-body">
             <span className="admin-stat-label">Confirmed Revenue</span>
             <span className="admin-stat-value">{formatCurrency(stats.revenue)}</span>
-            <span className="admin-stat-note">{stats.paidCount} paid entries</span>
+            <span className="admin-stat-note">
+              {stats.paidCount} paid entries
+              {stats.offline && stats.offline.count > 0 && (
+                <> · {stats.offline.count} offline ({formatCurrency(stats.offline.revenue)}), not in Razorpay</>
+              )}
+            </span>
           </div>
         </div>
         <div className="glass admin-stat-card">
@@ -309,6 +330,13 @@ export default function RegistrationManager({ eventSlug, eventUuid }) {
                 <option value="REFUNDED">Refunded</option>
               </select>
             </div>
+            <div className="admin-select-wrap">
+              <select value={channelFilter} onChange={e => setChannelFilter(e.target.value)} style={{ paddingLeft: '16px' }} aria-label="Paid via">
+                <option value="">Website + Offline</option>
+                <option value="WEBSITE">Website only</option>
+                <option value="OFFLINE">Offline only</option>
+              </select>
+            </div>
           </div>
         </div>
 
@@ -350,9 +378,12 @@ export default function RegistrationManager({ eventSlug, eventUuid }) {
                       </td>
                       <td className="admin-cell-muted">{new Date(row.created_at).toLocaleDateString()}</td>
                       <td>
-                        <button onClick={() => handleTogglePayment(row)} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0 }} title="Click to toggle">
-                          {statusBadge(row.payment_status)}
-                        </button>
+                        <span className="admin-status-cell">
+                          <button onClick={() => handleTogglePayment(row)} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0 }} title="Click to toggle">
+                            {statusBadge(row.payment_status)}
+                          </button>
+                          {offlineBadge(row)}
+                        </span>
                       </td>
                       <td style={{ textAlign: 'right' }}>
                         <div className="admin-row-actions">
@@ -385,14 +416,20 @@ export default function RegistrationManager({ eventSlug, eventUuid }) {
                     </button>
                     <span className="admin-reg-card-name">{row.first_name} {row.last_name}</span>
                   </div>
-                  <button onClick={() => handleTogglePayment(row)} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}>
-                    {statusBadge(row.payment_status)}
-                  </button>
+                  <span className="admin-status-cell">
+                    {offlineBadge(row)}
+                    <button onClick={() => handleTogglePayment(row)} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}>
+                      {statusBadge(row.payment_status)}
+                    </button>
+                  </span>
                 </div>
                 <div className="admin-reg-card-details">
                   <div className="admin-reg-card-row"><span className="admin-reg-card-label">Email</span><span className="admin-reg-card-value">{row.email}</span></div>
                   <div className="admin-reg-card-row"><span className="admin-reg-card-label">Category</span><span className="admin-reg-card-value">{row.category}</span></div>
                   <div className="admin-reg-card-row"><span className="admin-reg-card-label">Bib</span><span className="admin-reg-card-value">{bibLabel(row)}</span></div>
+                  {channelLabel(row) && (
+                    <div className="admin-reg-card-row"><span className="admin-reg-card-label">Paid via</span><span className="admin-reg-card-value">{channelLabel(row)}</span></div>
+                  )}
                   <div className="admin-reg-card-row"><span className="admin-reg-card-label">Date</span><span className="admin-reg-card-value">{new Date(row.created_at).toLocaleDateString()}</span></div>
                 </div>
                 <div className="admin-card-actions">

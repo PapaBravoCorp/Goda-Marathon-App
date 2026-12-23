@@ -199,8 +199,9 @@ export default function GroupSuccess({
             </>
           )}
           <li>
-            Bib collection details are shared closer to race day. Each runner
-            carries their own government photo ID.
+            The day, time and place for bib collection are on
+            the <Link to="/event">Event Details</Link> page. Each runner carries
+            their own government photo ID.
           </li>
         </ol>
 

@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import {
   Lock, LogOut, Eye, EyeOff, ShieldCheck, Users, LayoutGrid,
   CalendarClock, Image, Settings, Mail, MessageSquare, Mailbox, AlertTriangle,
-  UsersRound, Tag, Globe, BarChart3, Activity, UserCog,
+  UsersRound, Tag, Globe, BarChart3, Activity, UserCog, Trophy, HeartPulse,
 } from 'lucide-react';
 import { CURRENT_EVENT } from '../utils/constants';
 import { getCurrentEvent } from '../utils/services/events';
@@ -11,10 +11,12 @@ import { signIn, signOut, getSession, getDashboardRole, onAuthChange, describeAu
 import RegistrationManager from '../components/admin/RegistrationManager';
 import StatsPanel from '../components/admin/StatsPanel';
 import RegistrationLog from '../components/admin/RegistrationLog';
+import HealthPanel from '../components/admin/HealthPanel';
 import RunnersPanel from '../components/admin/RunnersPanel';
 import GroupManager from '../components/admin/GroupManager';
 import CouponManager from '../components/admin/CouponManager';
 import CategoryManager from '../components/admin/CategoryManager';
+import PrizeManager from '../components/admin/PrizeManager';
 import ScheduleManager from '../components/admin/ScheduleManager';
 import PastEventsManager from '../components/admin/PastEventsManager';
 import EventSettings from '../components/admin/EventSettings';
@@ -132,10 +134,12 @@ function AdminLogin({ onSignedIn }) {
 const TABS = [
   { id: 'registrations', label: 'Registrations', icon: Users },
   { id: 'activity', label: 'Activity', icon: Activity },
+  { id: 'health', label: 'Health', icon: HeartPulse },
   { id: 'stats', label: 'Stats', icon: BarChart3 },
   { id: 'groups', label: 'Groups', icon: UsersRound },
   { id: 'coupons', label: 'Coupons', icon: Tag },
   { id: 'categories', label: 'Categories', icon: LayoutGrid },
+  { id: 'prizes', label: 'Prizes', icon: Trophy },
   { id: 'schedule', label: 'Schedule', icon: CalendarClock },
   { id: 'media', label: 'Past Events', icon: Image },
   { id: 'content', label: 'Content', icon: MessageSquare },
@@ -286,10 +290,12 @@ export default function Admin() {
           <RegistrationManager eventSlug={eventId} eventUuid={eventId} />
         )}
         {activeTab === 'activity' && <RegistrationLog eventId={eventId} />}
+        {activeTab === 'health' && <HealthPanel />}
         {activeTab === 'stats' && <StatsPanel eventId={eventId} />}
         {activeTab === 'groups' && <GroupManager eventSlug={eventId} />}
         {activeTab === 'coupons' && <CouponManager eventId={eventId} />}
         {activeTab === 'categories' && <CategoryManager eventId={eventId} eventSlug={eventId} />}
+        {activeTab === 'prizes' && <PrizeManager eventId={eventId} />}
         {activeTab === 'schedule' && <ScheduleManager eventId={eventId} />}
         {activeTab === 'media' && <PastEventsManager />}
         {activeTab === 'content' && <ContentManager />}

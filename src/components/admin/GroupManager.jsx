@@ -198,7 +198,13 @@ export default function GroupManager({ eventSlug }) {
                   <ChevronDown size={18} className="admin-group-chevron" aria-hidden="true" />
 
                   <div className="admin-group-id">
-                    <span className="admin-group-code">{g.group_code}</span>
+                    <span className="admin-group-code">
+                      {g.group_code}
+                      {/* Paid outside the website (migration 0036). */}
+                      {g.entry_channel === 'OFFLINE' && (
+                        <span className="admin-badge admin-badge-offline" title="Paid outside the website (not through Razorpay)">Offline</span>
+                      )}
+                    </span>
                     <span className="admin-group-org">{g.organisation_name || '—'}</span>
                   </div>
 

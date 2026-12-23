@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '../components/Button';
-import { Calendar, MapPin, Mountain, Users, ChevronDown, ChevronUp, Loader, Check, Clock, TrendingUp } from 'lucide-react';
+import { Calendar, MapPin, Mountain, Users, ChevronDown, ChevronUp, Loader, Check, Clock, TrendingUp, Trophy, Gift } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 import Seo from '../components/Seo';
@@ -18,8 +18,11 @@ import { Highlights } from '../components/Highlights';
 import { FirstTimerGuide } from '../components/FirstTimerGuide';
 import { FeaturedGuests } from '../components/FeaturedGuests';
 import { PromoVideos } from '../components/PromoVideos';
+import { PrizeMoney } from '../components/PrizeMoney';
+import DataLoadNotice from '../components/DataLoadNotice';
 
 import { getCurrentEvent } from '../utils/services/events';
+import { reportSiteError } from '../utils/services/siteErrors';
 import { getEventCategories } from '../utils/services/categories';
 import { getPublishedSponsors } from '../utils/services/sponsors';
 import { getPublishedPastEvents } from '../utils/services/pastEvents';
@@ -36,14 +39,18 @@ import { useAutoOffer } from '../utils/useOffer';
 import { CURRENT_EVENT } from '../utils/constants';
 import { formatHeroDate, buildCountdownTarget } from '../utils/dates';
 import { toNumber, toKm, describeDistanceRange, distanceLabels } from '../utils/distances';
+import { prizeView, prizeAmounts, prizeNote, placeLabel, formatRupees } from '../utils/prizeMoney';
 
 // Used only when the DB is unreachable or holds no current event, so the
-// landing page degrades to the previous static content instead of blanking.
+// landing page keeps its look instead of blanking. Nothing in it can go stale:
+// no date, times or prices. It used to carry an old template's "Aug 9", which
+// visitors saw as the race date during the 7 Dec outage; the page now says the
+// details did not load (DataLoadNotice) and reports it (Admin -> Health).
 const FALLBACK_EVENT = {
   name: CURRENT_EVENT.name,
   edition: '3rd',
-  date: '2026-08-09',
-  flag_off_time: '06:45 AM',
+  date: null,
+  flag_off_time: null,
   location: 'Girnare, Nashik',
   hero_image: '/images/trail_hero.png',
   hero_headline: DEFAULT_HERO_HEADLINE,
@@ -70,6 +77,7 @@ export default function Home() {
   const [guests, setGuests] = useState([]);
   const [promoVideos, setPromoVideos] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   // Hero logo, Register Now effect, distances, the videos and guests bands: Admin -> Website.
   const branding = resolveSiteBranding(useSiteSettings());
   // The code the registration form applies unasked (a link's, or the event's
@@ -102,13 +110,21 @@ export default function Home() {
         const data = await getCurrentEvent();
         if (cancelled) return;
         setEvent(data || FALLBACK_EVENT);
+        if (!data) {
+          setLoadFailed(true);
+          reportSiteError({ kind: 'data', message: 'Homepage: the race details did not load (no current event returned)' });
+        }
 
         if (data?.id) {
           const cats = await getEventCategories(data.id, data.id);
           if (!cancelled) setCategories(cats);
         }
-      } catch {
-        if (!cancelled) setEvent(FALLBACK_EVENT);
+      } catch (err) {
+        if (!cancelled) {
+          setEvent(FALLBACK_EVENT);
+          setLoadFailed(true);
+          reportSiteError({ kind: 'data', message: `Homepage: the race details did not load: ${err?.message || err}`, stack: err?.stack });
+        }
       }
 
       const [sponsorRows, editionRows, blockGroups, guestRows, videoRows] = await Promise.all([
@@ -148,6 +164,8 @@ export default function Home() {
   const e = event;
   const countdownTarget = buildCountdownTarget(e.date, e.flag_off_time);
   const registrationOpen = e.registration_open !== false;
+  // Prize money from Admin -> Prizes; null when switched off or not set up.
+  const prizes = prizeView(e, categories);
 
   // The hero's distances fact, derived from the configured categories rather
   // than hardcoded, so adding a longer route updates the homepage. This used
@@ -190,6 +208,7 @@ export default function Home() {
 
   return (
     <div>
+      {loadFailed && <DataLoadNotice />}
       <Seo
         title={null}
         description={
@@ -257,7 +276,7 @@ export default function Home() {
               <div className="flex items-center justify-center gap-sm text-primary mb-sm">
                 <Calendar size={24} /> <span style={{ fontWeight: 600 }}>Date</span>
               </div>
-              <p style={{ fontWeight: 800, fontSize: '1.2rem', margin: 0 }}>{formatHeroDate(e.date) || 'To be announced'}</p>
+              <p style={{ fontWeight: 800, fontSize: '1.2rem', margin: 0 }}>{formatHeroDate(e.date) || (loadFailed ? '—' : 'To be announced')}</p>
               {countdownTarget && <CountdownTimer targetDate={countdownTarget} />}
             </div>
             <div className="hidden md:block" style={{ width: '1px', alignSelf: 'stretch', background: 'rgba(var(--color-fg-rgb), 0.1)' }}></div>
@@ -301,6 +320,10 @@ export default function Home() {
       {/* "What makes it different". Renders nothing until a point is published. */}
       <Highlights items={blocks.usp} />
 
+      {/* Prize purse and per-category prizes, leading into the categories.
+          Set in Admin -> Prizes; renders nothing when switched off. */}
+      <PrizeMoney view={prizes} registrationOpen={registrationOpen} />
+
       {/* Categories */}
       <section id="categories" className="section section--alt">
         <div className="container">
@@ -333,6 +356,14 @@ export default function Home() {
                 // The price with the code the form will apply, so the card and
                 // the checkout show the same figure.
                 const deal = dealFor(offer?.quotes, cat.name, cat.price);
+                // This category's prizes from Admin -> Prizes, if shown at all.
+                const prizeCash = prizes ? prizeAmounts(cat) : [];
+                const prizeExtra = prizes ? prizeNote(cat) : '';
+                // Under the amounts: the groups they are paid in, then any non-cash prize.
+                const prizeSub = prizeCash.length > 0
+                  ? [prizes.groups.length > 1 && `In each of the ${prizes.groups.length} groups`, prizeExtra]
+                      .filter(Boolean).join(' · ')
+                  : '';
 
                 return (
                   <motion.article
@@ -382,6 +413,20 @@ export default function Home() {
                         </div>
                       ) : (
                         <div className="cat-card-price">{formatPrice(cat.price)}</div>
+                      )}
+
+                      {(prizeCash.length > 0 || prizeExtra) && (
+                        <a href="#prizes" className="cat-card-prize">
+                          {prizeCash.length > 0
+                            ? <Trophy size={15} aria-hidden="true" />
+                            : <Gift size={15} aria-hidden="true" />}
+                          <span>
+                            {prizeCash.length > 0
+                              ? <>Prize money: {prizeCash.map((n, pi) => `${placeLabel(pi)} ${formatRupees(n)}`).join(' · ')}</>
+                              : prizeExtra}
+                            {prizeSub && <small>{prizeSub}</small>}
+                          </span>
+                        </a>
                       )}
 
                       {perks.length > 0 && (

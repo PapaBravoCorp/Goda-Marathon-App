@@ -12,6 +12,7 @@ const NAV_ITEMS = [
   { to: '/event', label: 'Event Details' },
   { to: '/past-events', label: 'Past Events' },
   { to: '/results', label: 'Results' },
+  { to: '/photos', label: 'Photos' },
   { to: '/about', label: 'About' },
 ];
 

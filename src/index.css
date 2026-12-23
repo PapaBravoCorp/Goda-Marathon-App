@@ -879,60 +879,35 @@ label {
   }
 }
 
-/* Results page mobile overrides */
-.results-filters {
-  display: flex;
-  gap: 16px;
-  flex-wrap: wrap;
+/* Race Information: each distance's start, under Flag-Off. */
+.flag-off-list {
+  display: grid;
+  grid-template-columns: repeat(2, max-content);
+  gap: 4px 20px;
+  margin: 0 0 var(--spacing-sm);
 }
-.results-filters .filter-search {
-  position: relative;
-  flex: 1 1 100%;
-  min-width: 0;
-}
-.results-filters .filter-category {
-  position: relative;
-  flex: 1 1 100%;
-  min-width: 0;
+.flag-off-list dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
 }
 
-/* The select sets appearance:none inline, which removes the native arrow.
-   Without a replacement the field no longer reads as a dropdown. */
-.results-filters .filter-category select {
-  padding-right: 38px;
+/* "Open map" on bib collection and the bus. Tall enough for a thumb. */
+.feature-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  margin-top: -8px;
+  font-weight: 600;
+  color: var(--color-primary-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
-.results-filters .filter-category::after {
-  content: "";
-  position: absolute;
-  right: 16px;
-  top: 50%;
-  width: 9px;
-  height: 9px;
-  border-right: 2px solid var(--color-text-muted);
-  border-bottom: 2px solid var(--color-text-muted);
-  transform: translateY(-70%) rotate(45deg);
-  pointer-events: none;
-}
-@media (min-width: 768px) {
-  .results-filters .filter-search { flex: 2 1 0; }
-  .results-filters .filter-category { flex: 1 1 0; }
-}
-
-/* Results table mobile */
+/* A wide table scrolls inside its own box (Admin → Subscribers). */
 .results-table-wrap {
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
-}
-
-/* Mobile: show cards, hide table */
-.results-cards { display: block; }
-.results-table-desktop { display: none; }
-
-@media (min-width: 768px) {
-  /* Desktop: hide cards, show table */
-  .results-cards { display: none; }
-  .results-table-desktop { display: block; }
 }
 
 /* Native date/time pickers render light-on-light without this — the calendar
@@ -2794,4 +2769,293 @@ a:focus-visible > .cta-attention::after {
     scroll-padding-inline: 1rem;
   }
   .promo-rail > li { width: 40vw; max-width: 200px; }
+}
+
+/* ========================================
+   Prize money (components/PrizeMoney.jsx)
+   ======================================== */
+
+/* Dark band like the guests and videos bands, with a warm glow behind the
+   purse so the number reads as the headline it is on the poster. */
+.prize-section {
+  background:
+    radial-gradient(60% 50% at 50% 0%, rgba(var(--color-primary-rgb), 0.22), transparent 72%),
+    var(--color-bg-base);
+}
+
+.prize-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  margin: 0 0 10px;
+  text-align: center;
+}
+
+.prize-eyebrow {
+  display: inline-block;
+  padding: 6px 18px;
+  border-radius: var(--radius-full);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-family: var(--font-family);
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+}
+
+.prize-purse {
+  font-size: clamp(3.5rem, 13vw, 8rem);
+  line-height: 0.95;
+  font-variant-numeric: tabular-nums;
+  background: var(--gradient-brand);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.prize-purse--text {
+  font-size: clamp(2.5rem, 8vw, 4.5rem);
+}
+
+/* Keeps the gap under the heading when there is no tagline. */
+.prize-sub-spacer { height: 40px; }
+
+.prize-sub {
+  margin: 0 0 48px;
+  text-align: center;
+  font-family: var(--font-display);
+  font-size: clamp(1.15rem, 3vw, 1.6rem);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-soft);
+}
+
+.prize-grid {
+  display: grid;
+  gap: 16px;
+  /* 200px keeps three in one row in the Event Details column too; 300px stops
+     one or two cards stretching across the page. */
+  grid-template-columns: repeat(auto-fit, minmax(200px, 300px));
+  justify-content: center;
+  max-width: 1000px;
+  margin: 0 auto;
+}
+
+.prize-card {
+  display: flex;
+  flex-direction: column;
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+.prize-card-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 18px 22px;
+  border-bottom: 1px solid var(--color-border);
+  background:
+    radial-gradient(130% 150% at 0% 0%, rgba(var(--color-primary-rgb), 0.16), transparent 62%),
+    var(--color-bg-surface-light);
+}
+
+.prize-card-distance {
+  font-family: var(--font-display);
+  font-size: 2.4rem;
+  font-weight: 800;
+  line-height: 1;
+  background: var(--gradient-brand);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.prize-card-name {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.prize-card-rows {
+  margin: 0;
+  padding: 6px 22px 0;
+}
+
+.prize-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+}
+
+.prize-row + .prize-row {
+  border-top: 1px dashed var(--color-border-light);
+}
+
+.prize-row dt {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  color: var(--color-text-soft);
+}
+
+.prize-row dt svg { color: var(--color-text-muted); }
+.prize-row.is-first dt svg { color: var(--color-warning); }
+
+.prize-row dd {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.prize-row.is-first dd { font-size: 2rem; }
+
+.prize-card-per {
+  margin: 0;
+  padding: 2px 22px 16px;
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+}
+
+.prize-card-note {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  color: var(--color-text-soft);
+}
+
+.prize-card-per + .prize-card-note { margin-top: -10px; }
+
+.prize-card-note svg {
+  flex-shrink: 0;
+  color: var(--color-primary-text);
+}
+
+.prize-card-total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-top: auto;
+  padding: 14px 22px;
+  background: rgba(var(--color-primary-rgb), 0.12);
+  border-top: 1px solid rgba(var(--color-primary-rgb), 0.25);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-text-soft);
+}
+
+.prize-card-total strong {
+  font-size: 1.25rem;
+  letter-spacing: 0;
+  color: var(--color-text-main);
+  font-variant-numeric: tabular-nums;
+}
+
+.prize-groups {
+  margin: 32px auto 0;
+  text-align: center;
+}
+
+.prize-groups-label {
+  display: block;
+  margin-bottom: 12px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.prize-groups ul {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.prize-groups li {
+  padding: 6px 14px;
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-full);
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--color-text-soft);
+}
+
+/* Inline icon, so it stays beside the text when the line wraps on a phone. */
+.prize-hampers {
+  margin: 20px 0 0;
+  text-align: center;
+  font-weight: 600;
+  color: var(--color-text-soft);
+}
+
+.prize-hampers svg {
+  display: inline-block;
+  margin-right: 8px;
+  vertical-align: -3px;
+  color: var(--color-primary-text);
+}
+
+.prize-cta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 40px;
+}
+
+@media (max-width: 767px) {
+  .prize-grid { grid-template-columns: 1fr; }
+  .prize-sub { margin-bottom: 32px; }
+  .prize-cta { flex-direction: column; }
+  .prize-cta a { display: block; }
+}
+
+/* The prize line on a category card: links down to the prize band. */
+.cat-card-prize {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 16px;
+  padding: 10px 12px;
+  border: 1px solid rgba(var(--color-primary-rgb), 0.28);
+  border-radius: var(--radius-md);
+  background: rgba(var(--color-primary-rgb), 0.07);
+  color: var(--color-text-main);
+  font-size: 0.88rem;
+  font-weight: 700;
+  line-height: 1.4;
+  text-decoration: none;
+  transition: border-color var(--transition-normal);
+}
+
+.cat-card-prize:hover { border-color: var(--color-primary); }
+
+.cat-card-prize svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--color-warning);
+}
+
+.cat-card-prize small {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--color-text-muted);
 }

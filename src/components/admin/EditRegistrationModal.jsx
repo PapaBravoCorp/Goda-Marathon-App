@@ -13,7 +13,11 @@ export default function EditRegistrationModal({ registration, categories, onSave
     tshirt_size: registration.tshirt_size || '',
     payment_status: registration.payment_status || 'PENDING',
     bib: registration.bib || '',
+    entry_channel: registration.entry_channel || 'WEBSITE',
   });
+  // Undefined on a database without migration 0036: the field is hidden and
+  // never sent, since the update would name a column that does not exist.
+  const hasChannel = registration.entry_channel !== undefined;
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
 
@@ -28,7 +32,15 @@ export default function EditRegistrationModal({ registration, categories, onSave
     setIsSaving(true);
     setSaveError('');
     try {
-      await onSave(registration.id, formData);
+      // Sent only when changed. Marking an entry paid here, with no Razorpay
+      // payment, tags it Offline in the database; resending the old value
+      // would look the same as not touching it, so a real change is the only
+      // thing that should travel.
+      const { entry_channel, ...rest } = formData;
+      const updates = hasChannel && entry_channel !== registration.entry_channel
+        ? { ...rest, entry_channel }
+        : rest;
+      await onSave(registration.id, updates);
     } catch (err) {
       setSaveError(describeSaveError(err, 'registration'));
     } finally {
@@ -125,6 +137,24 @@ export default function EditRegistrationModal({ registration, categories, onSave
                 <option value="CANCELLED">Cancelled</option>
               </select>
             </div>
+            {hasChannel && (
+              <div className="admin-media-form-group">
+                <label htmlFor="edit-reg-entry_channel">Paid Via</label>
+                <select
+                  id="edit-reg-entry_channel"
+                  name="entry_channel"
+                  value={formData.entry_channel}
+                  onChange={handleInput}
+                  aria-describedby="edit-reg-entry_channel-hint"
+                >
+                  <option value="WEBSITE">Website (Razorpay)</option>
+                  <option value="OFFLINE">Offline (cash / UPI / transfer)</option>
+                </select>
+                <span id="edit-reg-entry_channel-hint" className="admin-field-hint">
+                  Marking an entry paid by hand sets this to Offline automatically. Change it only if that is wrong.
+                </span>
+              </div>
+            )}
           </div>
           {saveError && (
             <div className="admin-login-error" role="alert" style={{ marginTop: '0.75rem' }}>

@@ -110,6 +110,14 @@ Apply them **in order** in the Supabase SQL editor, or with
 | `0029_registration_log_match_by_phone.sql` | Already live (6 Nov). Activity: a person who failed and then got in under another email is matched by phone (last 10 digits) and shown as "Got in as …" instead of needing follow-up. Replaces `admin_registration_log()` only |
 | `0030_one_email_many_runners.sql` | One email can cover several runners (a parent entering their children). A runner is now the email **together with the name** (`runner_name_key()`): the live unique index, `create_registration()`, `create_group_registration()` and the new details-step check `is_runner_registered()` all compare email + name. Activity's "has an entry" / "needs follow-up" match the name too. Rollback: `supabase/rollbacks/0030_one_email_many_runners.down.sql` (refuses while two live entries share an email) |
 | `0031_viewer_field_access.sql` | **Admin → Team**: what each view-only login sees in the Runners tab, set per person with six switches (phone, email, emergency contact, blood group & medical, age & gender, address & club). All off by default; enforced in the database by `list_runners()`, so a switched-off detail never reaches the browser. Also marks a cancelled or pending attempt by a runner who paid in another entry (same name + same email or phone). Replaces the `list_runners()` applied live on 7 Nov from branch `claude/funny-lovelace-9f4mrv` (full phone for every viewer). Changes nothing else. Rollback: `supabase/rollbacks/0031_viewer_field_access.down.sql` |
+| `0032_prize_money.sql` | **Admin → Prizes**: the prize money on the homepage band, the category cards and Event Details, edited without code changes. Per edition (`events`): show/hide, the headline purse (empty adds up the cash prizes), the tagline and the groups each prize is paid in. Per category (`event_categories`): cash for 1st–5th place and a non-cash note such as "Gift hampers". The first run fills the current edition in with the Sakal x G5 poster's prizes; a re-run never overwrites them. Run before deploying the matching frontend, which hides prize money until it runs. Rollback: `supabase/rollbacks/0032_prize_money.down.sql` |
+| `0033_fast_registration_log.sql` | Already live (7 Dec). Fixes **Admin → Activity** failing with "canceling statement due to statement timeout": `admin_registration_log()` checked each log row against every entry one at a time (10.5 s at 682 rows, limit 8 s). It now matches all rows in one pass (0.07 s), with the same rules and the same output. Replaces `admin_registration_log()` only. Rollback: `supabase/rollbacks/0033_fast_registration_log.down.sql` |
+| `0034_site_health.sql` | Already live (7 Dec, 22:13 IST). **Admin → Health** and the five-minute health checks (see *Health checks* below): `site_errors` + `log_site_error()` (public, rate-limited, never raises) for errors in visitors' browsers; `health_settings`, `health_runs`, `health_checks`, `health_state`, `health_alerts`; `health_db_checks()`, `record_health_run()`, `health_invoke()` and `health_watchdog()`, scheduled with pg_cron. Also **Admin → Activity**: each row now says what entry the person has (`live_entry_status` PAID / PENDING, `live_entry_due_at`, `live_entry_bib`; a paid entry is preferred), where "Has an entry now" also covered unpaid reservations. Deploy the edge function `health-check` with it. Rollback: `supabase/rollbacks/0034_site_health.down.sql` |
+| `0036_entry_channel.sql` | Already live (13 Dec, 23:50 IST). **Paid via Website / Offline** on every entry and group (`registrations.entry_channel`, `registration_groups.entry_channel`). Website = Razorpay, or a code that made the entry free; Offline = paid to the organisers another way. A fee-bearing entry marked PAID without a Razorpay `pay_...` id (Mark Paid, the status toggle, group Mark Paid, an entry added by hand) is tagged Offline automatically by `_tag_offline_payment()`; change it in Edit Registration → Paid Via. Existing entries tagged by the same rule on the first run. `get_registration_groups()` returns the tag. Admin: Offline badge, Website/Offline filter, offline total under Confirmed Revenue, "Paid Via" column in the CSV export. Rollback: `supabase/rollbacks/0036_entry_channel.down.sql` |
+| `0037_race_results.sql` | Official race results (`race_results`, one row per event and bib, as the timing partner issued them) for **/results** and the finisher certificates at **/results/&lt;bib&gt;**. Replaces 0008's `get_published_results()`, which read finish times from `registrations`; entries are no longer involved, so on-the-spot runners have results too. Nothing is public until `events.results_published` is true (how to load, publish and take down is in the file's header). Rollback: `supabase/rollbacks/0037_race_results.down.sql` |
+| `0038_results_follow_registrations.sql` | The name on **/results** and the certificate follows the paid registration with the same bib, so a correction in Admin → Registrations shows up there by itself. On-the-spot runners without a registration, and names that differ only in capitals, keep the timing partner's. Times, ranks and distances never come from a registration. Replaces `get_published_results()` only. Rollback: `supabase/rollbacks/0038_results_follow_registrations.down.sql` |
+| `0039_certificate_lock.sql` | A finisher certificate opens only with the bib and the last 4 digits of the runner's phone (`open_certificate()`): the paid registration's number, or `race_results.phone_last4` when an organiser has set one (runners without a registration). Five wrong tries close a bib for the rest of the hour. The results list stays public. Rollback: `supabase/rollbacks/0039_certificate_lock.down.sql` |
+| `0040_category_results.sql` | Results by gender and age group: `get_published_results()` also returns gender, age group (Up to 39 / 40 & above) and the ranks within them, as the timing partner issued them. **/results** shows the first three overall and in each group per distance; everyone else searches by bib or name for their full result. The Privacy Policy and Terms say so from the same release. Rollback: `supabase/rollbacks/0040_category_results.down.sql` |
 
 0009 is not optional. 0006 removed the old permissive policies by name, which
 missed allow-all policies that had been created outside these migrations. It
@@ -454,6 +462,99 @@ toggle on. Test and live mode have separate keys and separate webhooks.
 
 ---
 
+## Health checks and error reporting
+
+Asked for after 7 Dec, when Supabase restricted the project for five hours
+(the free plan's cached egress was used up), nobody knew until runners said so
+on WhatsApp, and the site meanwhile showed an old "Aug 9" template as if it
+were the race date. Migration 0034 and the `health-check` edge function.
+
+### What is checked, every five minutes
+
+pg_cron calls `health_invoke()`, which calls `health-check` through pg_net
+with the token in `health_settings`. The function walks the runner's path with
+the public anon key, as a browser does, then adds the database's own checks
+(`health_db_checks()`):
+
+| Stage | Checks |
+| --- | --- |
+| Website | homepage HTML and its JavaScript bundle; the address with/without `www`, `/register`, `/event` |
+| Race info | the current event, categories, prices, schedule and site settings reach visitors; registration open |
+| Photos & course maps | the hero photo/video and every GPX file (HEAD requests: no download, no egress) |
+| Discount code | the code shown on the site (`featured_coupon_code`) still applies |
+| Registration form | `create_registration` for every category and `create_group_registration`, each with a form the database refuses at its first field check (nothing is written); places left; the duplicate check |
+| Payment | `razorpay-order`, `razorpay-verify`, `razorpay-webhook` answer and check signatures; the Razorpay keys work and are live; **every payment Razorpay captured in the last six hours settled its entry**; lapsed reservations are released; refunds owed; people opening checkout but nobody paying (7 AM–11 PM) |
+| Confirmation | paid entries have a bib; recorded payments marked their entries paid |
+| Emails | nothing stuck in the outbox; failures; the sending domain is verified (skipped with a sending-only key) |
+| Background jobs | the pg_cron jobs exist and their latest run succeeded |
+| Visitor errors | visitors getting 402/5xx from the database; a new kind of error |
+| Registration attempts | failed submits in the last 15 minutes that are the site's fault, with names and phones |
+| Admin login | Supabase Auth answers |
+
+Late arrivals are left out of "visitor errors" and "registration attempts": a
+phone that could not reach the site sends its reports on the next visit, and
+those describe the past, not now.
+
+### Alerts
+
+Emailed through Resend from `MAIL_FROM`'s address, to `health_settings.alert_emails`
+(empty = every admin), set in **Admin → Health**:
+
+- a problem when it starts: at once for anything that stops registrations or
+  payments, after two runs in a row (10 minutes) for the rest;
+- a reminder every hour while a failing check stays failing;
+- an all-clear once it has passed twice in a row (so a flapping check is one email).
+
+**Pause** in Admin → Health (1 h or 8 h; at most 7 days). Checks keep running and
+anything still wrong when the pause ends is emailed then.
+
+**The watchdog.** If the checks cannot run at all -- the function unreachable
+because Supabase restricted the project, as on 7 Dec -- nothing above can
+email. `health_watchdog()` runs inside Postgres two minutes after each check,
+reads what pg_net got back, and emails straight from the database through
+Resend: at once on a 402 ("Supabase has restricted the project"), otherwise
+when no run has finished for 11 minutes. It uses a copy of `RESEND_API_KEY`
+that the function keeps in Vault (`health_alert_resend_key`).
+
+### Errors from visitors' browsers
+
+`src/utils/services/siteErrors.js`, started first thing in `main.jsx`, reports
+uncaught errors, unhandled rejections, React crashes (`ErrorBoundary`), our own
+scripts/stylesheets/photos failing to load, and every Supabase request that
+gets 402, 5xx or no answer (a wrapper around the client's `fetch` in
+`supabaseClient.js`). Same error from the same browser within 10 minutes is one
+row with a count; at most 30 reports per page load. Reports that cannot be sent
+wait in the browser and go out on the next visit with the time they happened.
+**Admin → Health → Errors visitors hit** groups them with stack, page, device
+and site version.
+
+A tab left open across a deploy asks for code files that no longer exist; the
+page now reloads itself once instead of showing "Something went wrong".
+
+Home and Event Details no longer fall back to hardcoded race details when the
+database cannot be reached: they say the details did not load (with Try again)
+and report it.
+
+### Deploying
+
+```bash
+npm run supabase -- functions deploy health-check --no-verify-jwt
+```
+
+Then apply 0034. No new secrets: it uses `RESEND_API_KEY`, `MAIL_FROM` and the
+Razorpay keys the other functions already have. Run once by hand and check:
+
+```sql
+select public.health_invoke('manual');
+-- 20 seconds later:
+select stage, label, status, detail from public.health_state order by public._health_stage_rank(stage), rank;
+```
+
+To stop it: `select cron.unschedule('goda-health-check'); select cron.unschedule('goda-health-watchdog');`
+(or switch `health_settings.enabled` off).
+
+---
+
 ## Meta Pixel (Facebook and Instagram ads)
 
 Pixel ID `1690222886147383`. Tracks the whole registration funnel for ads:
@@ -542,6 +643,25 @@ defaults to v26.0; override with `META_GRAPH_VERSION`.
 
 ---
 
+## Event photos (Google Drive)
+
+`/photos` shows the GODA 2026 photographers' Google Drive folders as a plain
+photo grid with a full-screen viewer. Nothing is copied into Supabase Storage.
+
+- The albums (one tab each) are listed in `src/utils/photoAlbums.js`. Each is a
+  Drive folder shared as **Anyone with the link can view**. Sub-folders are
+  included, except one that is itself an album.
+- `api/photos.js` is a Vercel function that lists a folder and caches the list
+  at the edge for an hour, so new uploads show up within the hour. Tiles load
+  `drive.google.com/thumbnail`, resized by Drive.
+- **No key needed to start.** Without `GOOGLE_DRIVE_API_KEY`, the route reads
+  Drive's public embedded folder view. That works, but it is not an official
+  API and Google could change it. For a sturdier setup, add a Google Cloud API
+  key restricted to the Google Drive API (application restrictions: None) as
+  the Vercel env var `GOOGLE_DRIVE_API_KEY` (no `VITE_` prefix). The route then
+  uses the Drive API instead.
+- `npm run dev` does not run `api/`. Use `vercel dev` to try the full page locally.
+
 ## Go-live checklist
 
 ### Blocking
@@ -611,10 +731,30 @@ released if unpaid by its deadline (see *Payments*). With it off, submitting
 reserves an entry as `PENDING` with no deadline and says so plainly; an admin
 marks it paid.
 
-**Results stay hidden** until `events.results_published` is set. The page
-previously mixed five hardcoded finishers with randomly generated finish times
-assigned at sign-up, so anyone who had merely registered could look up their bib
-and find a time and a rank waiting for them.
+**Results stay hidden** until Admin → Settings → Race Results is switched to
+Public (`events.results_published`). They live in
+`race_results` (0037), exactly as the timing partner issued them: ranks are never
+recomputed, so a runner missing from the file leaves a gap instead of moving
+everyone below up by one. The public function returns bib, name, category, time,
+gender, age group and the ranks overall, by gender and in the age group (0040),
+which is what the Privacy Policy promises and no more. The page shows the first
+three of each distance and prize group; a runner finds their own full result by
+bib or name.
+0037's header says how to load, correct, publish and take down results.
+
+**Finisher certificates** are at `/results/<bib>` for everyone with a published
+finish. Anyone can open them. From 20 to 21 December 2026 they asked for the
+last 4 digits of the runner's phone (0039); that stopped too many runners
+(group entries typed by someone else, spot entries with no phone), so the site
+no longer calls `open_certificate()`. They are drawn in the runner's browser (`src/utils/certificate.js`) over
+ready-made artwork in `public/images/certificate/`, so nothing is generated or
+stored on a server. The name follows the registration with the same bib (0038):
+correct it in Admin → Registrations and the certificate changes with it. The ridge in the artwork is that distance's real elevation profile. To
+change the artwork or add a distance, edit `scripts/certificate-art/` and run
+`python3 scripts/certificate-art/build.py`; a distance without artwork of its own
+gets the plain shoreline version, and a finisher without a chip time gets
+"Finisher" where the time would be. The organisers' logo is the sponsor labelled
+"Organised by" in Admin → Content → Sponsors.
 
 **Bib numbers** come from a series per category, so the number shows the
 race: by default the distance in thousands (5 km → 5001–5999, 21 km →
@@ -627,6 +767,14 @@ would strand bibs already issued, and refuses a typed bib outside the runner's
 series. Bibs were once `Math.random()` over 9000 values, where a collision
 becomes more likely than not by about the 112th entry; 0007 replaced that with
 a per-event counter, which 0017 replaces in turn.
+
+**Race-day details sit inside Event Details' own sections.** Race Information
+lists each distance's flag-off (Admin → Categories) and the first line of every
+Features & Expo item marked Highlight, such as bib collection and the bus. The
+whole card, with its map link, is under Event Features & Expo (Admin → Event
+Settings). The 3K's tab under Course Map is its obstacle layout, list and safety
+tips from `src/utils/obstacleCourse.js`. That file is tied to `goda-2026`, so
+another edition shows no 3K tab until it is replaced or a GPX is uploaded.
 
 **Discounts are run from Admin → Coupons, not from code** (0010, 0024, 0026).
 Every common change is a form edit that takes effect immediately:

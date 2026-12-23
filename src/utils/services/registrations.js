@@ -15,6 +15,9 @@ import { supabase } from '../supabaseClient';
 
 const TABLE_NAME = 'registrations';
 
+// Matches Supabase's default max-rows, the most one request can return.
+const FETCH_ALL_PAGE = 1000;
+
 /**
  * Fetch registrations with optional server-side pagination + filtering.
  * When `options.page` is provided, returns `{ data, total }`.
@@ -22,44 +25,58 @@ const TABLE_NAME = 'registrations';
  */
 export const getRegistrations = async (eventSlug, options = {}) => {
   try {
-    const { page, pageSize = 50, search, category, status } = options;
+    const { page, pageSize = 50, search, category, status, channel } = options;
     const usePagination = page !== undefined && page !== null;
 
-    let query = supabase
-      .from(TABLE_NAME)
-      .select('*', { count: usePagination ? 'exact' : undefined })
-      .order('created_at', { ascending: false });
+    // Built fresh for each request: a PostgREST query builder runs once.
+    const buildQuery = () => {
+      let query = supabase
+        .from(TABLE_NAME)
+        .select('*', { count: usePagination ? 'exact' : undefined })
+        .order('created_at', { ascending: false })
+        // Tie-break so pages never overlap or skip rows with the same timestamp.
+        .order('id', { ascending: true });
 
-    if (eventSlug) {
-      query = query.eq('event_id', eventSlug);
-    }
-
-    if (search) {
-      // Commas and parentheses are the separators in PostgREST's `or` syntax,
-      // so a search for "Smith, A" would otherwise be parsed as extra filters
-      // and reject the whole request.
-      const safe = String(search).replace(/[,()]/g, ' ').trim();
-      if (safe) {
-        query = query.or(
-          `first_name.ilike.%${safe}%,last_name.ilike.%${safe}%,email.ilike.%${safe}%,bib.ilike.%${safe}%`
-        );
+      if (eventSlug) {
+        query = query.eq('event_id', eventSlug);
       }
-    }
-    if (category) query = query.eq('category', category);
-    if (status) query = query.eq('payment_status', status);
+
+      if (search) {
+        // Commas and parentheses are the separators in PostgREST's `or` syntax,
+        // so a search for "Smith, A" would otherwise be parsed as extra filters
+        // and reject the whole request.
+        const safe = String(search).replace(/[,()]/g, ' ').trim();
+        if (safe) {
+          query = query.or(
+            `first_name.ilike.%${safe}%,last_name.ilike.%${safe}%,email.ilike.%${safe}%,bib.ilike.%${safe}%`
+          );
+        }
+      }
+      if (category) query = query.eq('category', category);
+      if (status) query = query.eq('payment_status', status);
+      // WEBSITE / OFFLINE (migration 0036).
+      if (channel) query = query.eq('entry_channel', channel);
+      return query;
+    };
 
     if (usePagination) {
       const from = page * pageSize;
-      query = query.range(from, from + pageSize - 1);
-    }
-
-    const { data, error, count } = await query;
-    if (error) throw error;
-
-    if (usePagination) {
+      const { data, error, count } = await buildQuery().range(from, from + pageSize - 1);
+      if (error) throw error;
       return { data: data || [], total: count ?? 0 };
     }
-    return data || [];
+
+    // Supabase's API returns at most 1000 rows per request (its max-rows
+    // setting), so asking for "everything" in one go silently stopped at 1000.
+    // Read page by page until a short page says there is no more.
+    const all = [];
+    for (let from = 0; ; from += FETCH_ALL_PAGE) {
+      const { data, error } = await buildQuery().range(from, from + FETCH_ALL_PAGE - 1);
+      if (error) throw error;
+      all.push(...(data || []));
+      if (!data || data.length < FETCH_ALL_PAGE) break;
+    }
+    return all;
   } catch (error) {
     console.error('Error fetching registrations', error);
     if (options.page !== undefined) return { data: [], total: 0 };
@@ -304,6 +321,7 @@ export const getStats = async (eventSlug = null) => {
       paidCount: (paid.data || []).length,
       pendingCount: pending.count || 0,
       revenue,
+      offline: await getOfflineTotals(eventSlug),
     };
   } catch (error) {
     console.error('Error fetching stats', error);
@@ -311,10 +329,50 @@ export const getStats = async (eventSlug = null) => {
   }
 };
 
-export const exportToCSV = async (eventSlug) => {
-  const data = await getRegistrations(eventSlug);
+/**
+ * Paid entries tagged OFFLINE (migration 0036): money that did not come
+ * through Razorpay, so it is not in Razorpay's settlements. Kept apart from
+ * getStats' own queries so a database without 0036 still shows the rest;
+ * null then, and the header leaves the line out.
+ */
+const getOfflineTotals = async (eventSlug) => {
+  let query = supabase
+    .from(TABLE_NAME)
+    .select('price')
+    .eq('payment_status', 'PAID')
+    .eq('entry_channel', 'OFFLINE');
+  if (eventSlug) query = query.eq('event_id', eventSlug);
+
+  const { data, error } = await query;
+  if (error) return null;
+  return {
+    count: data.length,
+    revenue: data.reduce((sum, r) => sum + (parseFloat(r.price) || 0), 0),
+  };
+};
+
+/** How an entry was paid, in words. Empty on a database without 0036. */
+export const channelLabel = (row) => {
+  if (row?.entry_channel === 'OFFLINE') return 'Offline';
+  if (row?.entry_channel === 'WEBSITE') return 'Website';
+  return '';
+};
+
+/** 'female' -> 'Female'. Stored lower case by the registration forms. */
+const genderLabel = (value) => {
+  const s = String(value ?? '').trim();
+  return s.charAt(0).toUpperCase() + s.slice(1);
+};
+
+/**
+ * Downloads registrations as CSV. `filters` takes the same search, category,
+ * status and channel as the table, so the file matches what the admin sees.
+ */
+export const exportToCSV = async (eventSlug, filters = {}) => {
+  const { search, category, status, channel } = filters;
+  const data = await getRegistrations(eventSlug, { search, category, status, channel });
   if (!Array.isArray(data) || data.length === 0) {
-    return { ok: false, message: 'No registrations to export.' };
+    return { ok: false, message: 'No registrations match these filters.' };
   }
 
   // Group entries pay once, as a group, so the export has to say which group a
@@ -331,12 +389,13 @@ export const exportToCSV = async (eventSlug) => {
   }
 
   const headers = [
-    'Name', 'Email', 'Phone', 'Category', 'Bib Number', 'T-Shirt',
+    'Name', 'Email', 'Phone', 'Gender', 'Date of Birth',
+    'Category', 'Bib Number', 'T-Shirt',
     'Blood Group', 'Emergency Contact', 'Emergency Number',
     'Medical Condition', 'Allergies',
     'City', 'State', 'Pincode', 'Club',
     'Group', 'Coupon', 'List Price', 'Discount', 'Payable',
-    'Payment Status', 'Payment ID', 'Paid At', 'Cancelled Reason',
+    'Payment Status', 'Paid Via', 'Payment ID', 'Paid At', 'Cancelled Reason',
     'Finish Status', 'Finish Time',
     'Waivers Accepted', 'Registered At',
   ];
@@ -355,6 +414,10 @@ export const exportToCSV = async (eventSlug) => {
     cell(`${r.first_name || ''} ${r.last_name || ''}`.trim()),
     cell(r.email),
     cell(r.phone),
+    cell(genderLabel(r.gender)),
+    // As stored (YYYY-MM-DD): no day/month mix-up, and no time zone to shift it.
+    // Blank on offline entries added without one.
+    cell(r.dob),
     cell(r.category),
     cell(r.bib),
     cell(r.tshirt_size),
@@ -375,6 +438,9 @@ export const exportToCSV = async (eventSlug) => {
     cell(r.discount_amount ?? 0),
     cell(r.price),
     cell(r.payment_status),
+    // Website = Razorpay (or a code that made it free); Offline = paid to the
+    // organisers some other way, so it is not in Razorpay's settlements.
+    cell(channelLabel(r)),
     // Razorpay's pay_... id, for matching a row against a settlement report.
     cell(r.payment_ref),
     cell(r.paid_at ? new Date(r.paid_at).toLocaleString('en-IN') : ''),
@@ -441,18 +507,4 @@ export const getEntryBibs = async ({ registrationId = null, groupId = null }) =>
     throw error;
   }
   return data || [];
-};
-
-/** Published results for the public results board. Empty until published. */
-export const getPublishedResults = async (eventSlug) => {
-  try {
-    const { data, error } = await supabase.rpc('get_published_results', {
-      p_event_id: eventSlug,
-    });
-    if (error) throw error;
-    return data || [];
-  } catch (error) {
-    console.error('Error fetching results', error);
-    return [];
-  }
 };
