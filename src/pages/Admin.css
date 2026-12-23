@@ -3766,3 +3766,9 @@
   /* The lookup takes the full width under the intro. */
   .admin-bib-lookup { flex: 1 1 100%; }
 }
+
+/* Admin -> Photos: a line that needs the admin's attention, e.g. a folder that is not shared. */
+.admin-photo-warning {
+  color: var(--color-primary-text);
+  font-weight: 500;
+}

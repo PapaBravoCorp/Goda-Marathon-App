@@ -3,16 +3,20 @@ import { useSearchParams } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, Download, X } from 'lucide-react';
 import Seo from '../components/Seo';
 import { DEFAULT_HERO_IMAGE } from '../components/HeroImage';
-import { PHOTO_ALBUMS, findAlbum, driveDownloadUrl, driveThumbnailUrl } from '../utils/photoAlbums';
+import { driveDownloadUrl, driveThumbnailUrl } from '../utils/photoAlbums';
+import { getPublishedPhotoAlbums } from '../utils/services/photoAlbums';
+import { useSiteSettings } from '../utils/useSiteSettings';
+import NotFound from './NotFound';
 import './PastEvents.css';
 import './Photos.css';
 
 /**
- * GODA 2026 photos, straight from the photographers' Google Drive folders.
+ * Event photos, straight from the photographers' Google Drive folders.
  *
- * /api/photos lists a folder (cached for an hour) and each tile loads Drive's
- * own resized thumbnail, so nothing is stored in Supabase. The page is a plain
- * photo grid: no Drive screens, no file names.
+ * The albums (tabs) are managed in Admin -> Photos, which can also switch the
+ * whole page off. /api/photos lists a folder (cached for an hour) and each
+ * tile loads Drive's own resized thumbnail, so nothing is stored in Supabase.
+ * The page is a plain photo grid: no Drive screens, no file names.
  */
 
 // Tiles added each time the visitor nears the bottom, so a phone on mobile
@@ -22,9 +26,9 @@ const PAGE_SIZE = 60;
 // One fetch per album per visit; switching tabs back is instant.
 const albumCache = new Map();
 
-async function loadAlbum(slug) {
-  if (albumCache.has(slug)) return albumCache.get(slug);
-  const res = await fetch(`/api/photos?album=${encodeURIComponent(slug)}`);
+async function loadAlbum(folderId) {
+  if (albumCache.has(folderId)) return albumCache.get(folderId);
+  const res = await fetch(`/api/photos?folder=${encodeURIComponent(folderId)}`);
   let body = null;
   try {
     body = await res.json();
@@ -34,7 +38,7 @@ async function loadAlbum(slug) {
   if (!res.ok || !Array.isArray(body?.photos)) {
     throw new Error(body?.error || `status_${res.status}`);
   }
-  albumCache.set(slug, body.photos);
+  albumCache.set(folderId, body.photos);
   return body.photos;
 }
 
@@ -177,7 +181,7 @@ function AlbumView({ album }) {
 
   useEffect(() => {
     let cancelled = false;
-    loadAlbum(album.slug)
+    loadAlbum(album.folder_id)
       .then((photos) => {
         if (!cancelled) setState({ status: 'ready', photos });
       })
@@ -187,7 +191,7 @@ function AlbumView({ album }) {
         setState({ status: 'error', photos: [] });
       });
     return () => { cancelled = true; };
-  }, [album.slug]);
+  }, [album.folder_id]);
 
   const { photos } = state;
   const hasMore = visible < photos.length;
@@ -252,17 +256,31 @@ function AlbumView({ album }) {
 
 export default function Photos() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const album = findAlbum(searchParams.get('album')) || PHOTO_ALBUMS[0];
+  const settings = useSiteSettings();
+  const [albums, setAlbums] = useState(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    getPublishedPhotoAlbums().then((list) => { if (!cancelled) setAlbums(list); });
+    return () => { cancelled = true; };
+  }, []);
+
+  // Switched off in Admin -> Photos: the page is gone, as if it never existed.
+  if (settings?.photos_page_enabled === false) return <NotFound />;
+
+  const album = albums
+    ? albums.find((a) => a.slug === searchParams.get('album')) || albums[0]
+    : null;
 
   const selectAlbum = (slug) => {
-    if (slug !== album.slug) setSearchParams({ album: slug });
+    if (slug !== album?.slug) setSearchParams({ album: slug });
   };
 
   return (
     <div className="ph-page">
       <Seo
-        title="GODA 2026 Photos"
-        description="Photos from the GODA Epic Trail Run 2026 in the Gangapur Backwaters near Nashik. Find yourself on the trail and download your photos."
+        title="Photos"
+        description="Photos from the GODA Epic Trail Run in the Gangapur Backwaters near Nashik. Find yourself on the trail and download your photos."
         image={DEFAULT_HERO_IMAGE}
       />
 
@@ -271,15 +289,15 @@ export default function Photos() {
         <p className="ph-subtitle text-muted">20 December 2026 · Gangapur Backwaters, Nashik</p>
       </header>
 
-      {PHOTO_ALBUMS.length > 1 && (
+      {albums && albums.length > 1 && (
         <nav className="ph-tabs" aria-label="Photo albums">
-          {PHOTO_ALBUMS.map((a) => (
+          {albums.map((a) => (
             <button
               key={a.slug}
               type="button"
-              className={`ph-tab ${a.slug === album.slug ? 'is-active' : ''}`}
+              className={`ph-tab ${a.slug === album?.slug ? 'is-active' : ''}`}
               onClick={() => selectAlbum(a.slug)}
-              aria-current={a.slug === album.slug ? 'true' : undefined}
+              aria-current={a.slug === album?.slug ? 'true' : undefined}
             >
               {a.label}
             </button>
@@ -287,7 +305,15 @@ export default function Photos() {
         </nav>
       )}
 
-      <AlbumView key={album.slug} album={album} />
+      {!albums ? (
+        <div className="ph-grid" aria-busy="true" aria-label="Loading photos">
+          {Array.from({ length: 15 }).map((_, i) => <div key={i} className="ph-tile ph-tile--skeleton" />)}
+        </div>
+      ) : album ? (
+        <AlbumView key={album.folder_id} album={album} />
+      ) : (
+        <p className="ph-message text-muted">Photos are on their way. Check back soon.</p>
+      )}
     </div>
   );
 }

@@ -118,6 +118,7 @@ Apply them **in order** in the Supabase SQL editor, or with
 | `0038_results_follow_registrations.sql` | The name on **/results** and the certificate follows the paid registration with the same bib, so a correction in Admin → Registrations shows up there by itself. On-the-spot runners without a registration, and names that differ only in capitals, keep the timing partner's. Times, ranks and distances never come from a registration. Replaces `get_published_results()` only. Rollback: `supabase/rollbacks/0038_results_follow_registrations.down.sql` |
 | `0039_certificate_lock.sql` | A finisher certificate opens only with the bib and the last 4 digits of the runner's phone (`open_certificate()`): the paid registration's number, or `race_results.phone_last4` when an organiser has set one (runners without a registration). Five wrong tries close a bib for the rest of the hour. The results list stays public. Rollback: `supabase/rollbacks/0039_certificate_lock.down.sql` |
 | `0040_category_results.sql` | Results by gender and age group: `get_published_results()` also returns gender, age group (Up to 39 / 40 & above) and the ranks within them, as the timing partner issued them. **/results** shows the first three overall and in each group per distance; everyone else searches by bib or name for their full result. The Privacy Policy and Terms say so from the same release. Rollback: `supabase/rollbacks/0040_category_results.down.sql` |
+| `0041_photo_albums.sql` | The **/photos** page's albums (`photo_albums`: Google Drive folder ids, tab names and order) and its on/off switch (`site_settings.photos_page_enabled`), both edited in Admin → Photos. Seeds the three GODA 2026 albums. Additive: until it runs, the page is on with those albums built in. Rollback: `supabase/rollbacks/0041_photo_albums.down.sql` |
 
 0009 is not optional. 0006 removed the old permissive policies by name, which
 missed allow-all policies that had been created outside these migrations. It
@@ -645,21 +646,27 @@ defaults to v26.0; override with `META_GRAPH_VERSION`.
 
 ## Event photos (Google Drive)
 
-`/photos` shows the GODA 2026 photographers' Google Drive folders as a plain
-photo grid with a full-screen viewer. Nothing is copied into Supabase Storage.
+`/photos` shows event photos straight from Google Drive as a plain photo grid
+with a full-screen viewer. Nothing is copied into Supabase Storage.
 
-- The albums (one tab each) are listed in `src/utils/photoAlbums.js`. Each is a
-  Drive folder shared as **Anyone with the link can view**. Sub-folders are
-  included, except one that is itself an album.
-- `api/photos.js` is a Vercel function that lists a folder and caches the list
-  at the edge for an hour, so new uploads show up within the hour. Tiles load
-  `drive.google.com/thumbnail`, resized by Drive.
-- **No key needed to start.** Without `GOOGLE_DRIVE_API_KEY`, the route reads
-  Drive's public embedded folder view. That works, but it is not an official
-  API and Google could change it. For a sturdier setup, add a Google Cloud API
-  key restricted to the Google Drive API (application restrictions: None) as
-  the Vercel env var `GOOGLE_DRIVE_API_KEY` (no `VITE_` prefix). The route then
-  uses the Drive API instead.
+- **Admin -> Photos** has an on/off switch for the whole page (it also hides
+  the menu and footer links) and the list of albums. Each album is a Drive
+  folder link plus a tab name, shown in the order listed. Folders must be
+  shared as **Anyone with the link can view**; sub-folders are included,
+  except one that is itself an album. Needs migration `0041_photo_albums.sql`;
+  until it runs, the page is on and shows the three built-in GODA 2026 albums
+  in `src/utils/photoAlbums.js`.
+- `api/photos.js` is a Vercel function that lists one published album's folder
+  and caches the list at the edge for an hour, so new uploads show up within
+  the hour. It reads the published albums with the public Supabase key
+  (`VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`, already set for the site)
+  and refuses any other folder. Tiles load `drive.google.com/thumbnail`,
+  resized by Drive.
+- **No key needed.** Without `GOOGLE_DRIVE_API_KEY`, the route reads Drive's
+  public embedded folder view. That works, but it is not an official API and
+  Google could change it. For a sturdier setup, add a Google Cloud API key
+  restricted to the Google Drive API (application restrictions: None) as the
+  Vercel env var `GOOGLE_DRIVE_API_KEY` (no `VITE_` prefix).
 - `npm run dev` does not run `api/`. Use `vercel dev` to try the full page locally.
 
 ## Go-live checklist
